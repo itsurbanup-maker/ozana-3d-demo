@@ -94,7 +94,7 @@ gltf.scene.traverse((o) => {
 });
 scene.add(gltf.scene);
 let ozanaBlock = null;
-if (job === '0a1b2c3d4e5f') {
+if (job === '0a1b2c3d4e5f' || site) {
   gltf.scene.children.forEach((ch) => {
     if (/^(bake_site|street_lamp|trunk|canopy)/.test(ch.name)) ch.visible = false;
   });
