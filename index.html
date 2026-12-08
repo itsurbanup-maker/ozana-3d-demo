@@ -288,22 +288,34 @@
     .map-tools-bar{left:14px;bottom:92px}
     .area-sidebar{width:265px;bottom:142px}
     .area-detail{width:265px}
+  }
   @media (max-width:768px){
-    .top-chrome{top:auto;bottom:8px;left:8px;right:8px;justify-content:center}
-    .brand-pill,.right-pills .action-pill[data-hide-mob]{display:none}
-    .nav-pill{max-width:100%;overflow-x:auto;flex-wrap:nowrap;padding:3px}
-    .nav-pill button{padding:6px 9px;font-size:11px}
-    .drawer-left{top:10px;left:10px;width:calc(100vw - 20px);max-height:56vh}
-    .sun-dock{top:10px;bottom:auto;left:10px;width:calc(100vw - 20px)}
-    .highlights-wrap{top:auto;bottom:62px;right:10px;width:calc(100vw - 20px);max-height:46vh}
+    .top-chrome{top:8px;bottom:auto;left:8px;right:8px;justify-content:space-between;flex-wrap:nowrap;gap:6px}
+    .brand-title{display:none}
+    .brand-pill{padding:3px 6px}
+    .brand-badge{font-size:10px;padding:3px 7px}
+    .right-pills{gap:4px}
+    .right-pills .action-pill{padding:6px 9px;font-size:11px}
+    .right-pills .lang-pill{padding:6px 9px;font-size:11px}
+    .right-pills .action-pill[data-hide-mob]{display:none}
+    .nav-pill{position:fixed;bottom:10px;left:8px;right:8px;z-index:55;max-width:none;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;padding:4px;scrollbar-width:none}
+    .nav-pill::-webkit-scrollbar{display:none}
+    .nav-pill button{padding:7px 10px;font-size:11.5px;flex-shrink:0}
+    .drawer-left{top:52px;left:8px;width:calc(100vw - 16px);max-height:46vh}
+    .drawer-left.collapsed{width:auto}
+    .sun-dock{top:52px;bottom:auto;left:8px;width:calc(100vw - 16px)}
+    .highlights-wrap{top:auto;bottom:64px;right:8px;width:calc(100vw - 16px);max-height:40vh}
     .walk-pill,.walk-pill.right-dock{display:none}
-    .plan-shell{padding:12px 10px 64px;grid-template-columns:1fr;grid-template-rows:235px 1fr}
-    .gal-cinema{padding:12px 10px 64px}
-    .area-sidebar{top:10px;left:10px;right:10px;width:auto;bottom:auto;max-height:38vh}
-    .area-detail{top:auto;bottom:108px;left:10px;right:10px;width:auto}
-    .map-switcher{bottom:58px;left:10px}
-    .map-tools-bar{left:10px;bottom:130px}
+    .plan-shell{padding:54px 10px 68px;grid-template-columns:1fr;grid-template-rows:235px 1fr}
+    .gal-cinema{padding:54px 10px 68px}
+    .area-sidebar{top:52px;left:8px;right:8px;width:auto;bottom:auto;max-height:36vh}
+    .area-detail{top:auto;bottom:108px;left:8px;right:8px;width:auto}
+    .map-switcher{bottom:64px;left:8px}
+    .map-tools-bar{left:8px;bottom:134px}
     .roi-sliders,.roi-out{grid-template-columns:1fr}
+  }
+  @media (max-width:370px){
+    .brand-pill{display:none}
   }
 </style>
 </head>
@@ -324,13 +336,13 @@
   </nav>
 
   <div class="right-pills">
-    <a class="glass-pill action-pill" href="./ansamblu.html?v=5" id="btnAnsamblu" data-ro="🏢 Ansamblu Nou" data-en="🏢 New Complex" style="border-color:rgba(255,183,3,.55);color:var(--accent)">🏢 Ansamblu Nou</a>
+    <a class="glass-pill action-pill" href="./ansamblu.html?v=6" id="btnAnsamblu" data-ro="🏢 Ansamblu Nou" data-en="🏢 New Complex" style="border-color:rgba(255,183,3,.55);color:var(--accent)">🏢 Ansamblu Nou</a>
     <button class="glass-pill action-pill" id="btnSpec" data-ro="📋 Fișă" data-en="📋 Specs">📋 Fișă</button>
     <button class="glass-pill lang-pill" id="btnLang" title="Switch RO / EN">RO</button>
   </div>
 </header>
 
-<iframe id="v3d" class="vis" src="./view.html?v=8&amp;embed=1&amp;pose=5.05,7.10,0,18,-4" allow="fullscreen; pointer-lock" title="PlanTo3D Ozana Cycles 3D"></iframe>
+<iframe id="v3d" class="vis" src="./view.html?v=9&amp;embed=1&amp;pose=5.05,7.10,0,18,-4" allow="fullscreen; pointer-lock" title="PlanTo3D Ozana Cycles 3D"></iframe>
 
 <!-- TAB 1: FREE ROAM 3D -->
 <section id="paneFreeroam" class="view-layer pass-through active">
@@ -1229,9 +1241,11 @@
   }
   document.getElementById('rngAvans').oninput = calcMortgageROI;
   document.getElementById('rngAni').oninput = calcMortgageROI;
-  if (window.innerWidth < 720) {
+  if (window.innerWidth < 768) {
     document.getElementById('roomDrawer').classList.add('collapsed');
+    document.getElementById('btnToggleDrawer').textContent = lang === 'en' ? 'Rooms ▶' : 'Camere ▶';
     document.getElementById('sunDock').classList.add('collapsed');
+    document.getElementById('btnToggleSunDock').textContent = '▲';
   }
 
   document.querySelectorAll('#lensBtns button').forEach(function (b) {

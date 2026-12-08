@@ -145,6 +145,7 @@ addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });      // a key let go in another window never sends keyup here
 const canvas = renderer.domElement;
 const isEmbed = new URLSearchParams(location.search).get('embed') !== null;
+if (isEmbed) document.body.classList.add('embed');
 // back to walking: capture the mouse again, or looking around stays dead with nothing to click
 const capture = () => { if (!isEmbed && !finishing && !matchMedia('(pointer: coarse)').matches) canvas.requestPointerLock()?.catch?.(() => { if (!topView && !measuring) $('overlay').style.display = 'flex'; }); };
 $('overlay').addEventListener('click', () => {

@@ -97,11 +97,15 @@
     padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
     pointer-events: none;
   }
+  body.embed #room { display: none; }
+  body.embed #topbtn, body.embed #floors, body.embed #blend, body.embed #qty, body.embed #site, body.embed #newplan, body.embed #tour { display: none; }
   @media (max-width: 768px) {
-    #ps5Joy { left: 16px; bottom: 86px; }
-    #ps5JoyBase { width: 118px; height: 118px; }
+    body.embed #bar { display: none !important; }
+    #ps5Joy { left: 14px; bottom: 70px; }
+    #ps5JoyBase { width: 104px; height: 104px; }
+    #map:not(.big) { width: 104px; height: 104px; right: 12px; bottom: 72px; }
   }
-  @media (max-width: 600px) { #map:not(.big) { width: 130px; height: 130px; bottom: 100px; } }
+  @media (max-width: 600px) { body:not(.embed) #map:not(.big) { width: 130px; height: 130px; bottom: 100px; } }
   @media (pointer: coarse) { .desk { display: none; } }
   @media (pointer: fine) { .touch { display: none; } }
 </style>
@@ -138,6 +142,6 @@
   </div>
   <span id="ps5JoyLbl">DEPLASARE</span>
 </div>
-<script type="module" src="view.js?v=8"></script>
+<script type="module" src="view.js?v=9"></script>
 </body>
 </html>
