@@ -13,11 +13,12 @@ const site = !job;      // the downloaded website (no server): the house is in .
 const base = site ? './house/' : `/jobs/${job}/`;
 const WALK = 1.5, RUN = 3.0;
 
+const isMobile = matchMedia('(pointer: coarse)').matches || innerWidth <= 768;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const maxAniso = renderer.capabilities.getMaxAnisotropy();
+const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isMobile ? 4 : 16);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -61,7 +62,8 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, baked ? 1.6 : 2.2);
 sun.position.set(-8, 14, 6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+const sm = isMobile ? 1024 : 2048;
+sun.shadow.mapSize.set(sm, sm);
 sun.shadow.camera.left = -160;
 sun.shadow.camera.right = 160;
 sun.shadow.camera.top = 160;
@@ -142,7 +144,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && finishing) setFinish(false);
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });      // a key let go in another window never sends keyup here
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; resetJoy(); lookPid = null; });      // a key let go in another window never sends keyup here
+document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const k in keys) keys[k] = false; resetJoy(); lookPid = null; } });
 const canvas = renderer.domElement;
 const isEmbed = new URLSearchParams(location.search).get('embed') !== null;
 if (isEmbed) document.body.classList.add('embed');
@@ -216,6 +219,7 @@ function updateJoyFromPointer(clientX, clientY) {
   }
 }
 if (joyBase) {
+  joyBase.addEventListener('touchstart', (e) => { if (!topView && !tour) e.preventDefault(); }, { passive: false });
   joyBase.addEventListener('pointerdown', (e) => {
     if (topView || tour) return;
     e.preventDefault(); e.stopPropagation();
@@ -240,7 +244,7 @@ if (joyBase) {
   joyBase.addEventListener('lostpointercapture', endJoy);
 }
 canvas.addEventListener('pointerdown', (e) => {
-  if (topView || tour || locked || e.pointerId === joyPid) return;
+  if (topView || tour || locked || e.pointerId === joyPid || lookPid !== null) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   lookPid = e.pointerId;
   lookX = e.clientX; lookY = e.clientY;

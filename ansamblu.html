@@ -2,7 +2,7 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ozana Park Residence · Ansamblu Nou 2026 &amp; Configurator 3D Mobilă</title>
 <style>
   :root{
@@ -18,7 +18,7 @@
     --shadow:0 14px 40px rgba(0,0,0,.48);
   }
   *{box-sizing:border-box}
-  html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  html,body{margin:0;width:100%;height:100%;height:100dvh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none}
   button,a{font-family:inherit}
 
   #canvasWrap{position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
@@ -52,13 +52,14 @@
   .drawer{position:fixed;top:74px;left:14px;width:308px;max-height:calc(100vh - 96px);z-index:35;display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;transition:width .2s}
   .drawer.hidden{display:none}
   .drawer.collapsed{width:auto}
-  .drawer.collapsed .d-body{display:none}
-  .d-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;border-bottom:1px solid rgba(255,255,255,.09)}
+  .drawer.collapsed .d-body,.drawer.collapsed .d-foot{display:none}
+  .d-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;border-bottom:1px solid rgba(255,255,255,.09);flex-shrink:0}
   .d-head h3{margin:0;font-size:13.2px;display:flex;align-items:center;gap:6px}
   .d-tag{background:rgba(255,183,3,.18);color:var(--accent);padding:2px 7px;border-radius:999px;font-size:10.8px;font-weight:800}
   .mini-toggle{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
   .mini-toggle:hover{border-color:var(--accent);color:var(--accent)}
-  .d-body{padding:11px 13px 13px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  .d-body{padding:11px 13px 13px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1;display:flex;flex-direction:column;gap:10px}
+  .d-foot{padding:10px 13px 12px;border-top:1px solid rgba(255,255,255,.09);background:rgba(12,16,24,.45);flex-shrink:0}
   .sec-lbl{font-size:10.8px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:2px 0 0}
 
   /* Exterior Floor & Unit Controls */
@@ -147,20 +148,27 @@
   @media(max-width:1180px){
     .brand-pill{display:none}
   }
+  .hide-xs{display:inline}
   @media(max-width:768px){
-    .top-chrome{top:8px;left:8px;right:8px;gap:6px;flex-wrap:nowrap;justify-content:space-between}
+    .top-chrome{top:max(8px,env(safe-area-inset-top));left:8px;right:8px;gap:6px;flex-wrap:nowrap;justify-content:space-between}
     .brand-pill{display:none}
-    .back-link,.action-pill,.lang-pill{padding:6px 9px;font-size:11px}
-    .nav-pill{position:fixed;bottom:8px;left:8px;right:8px;top:auto;z-index:55;justify-content:center;padding:4px;overflow-x:auto;scrollbar-width:none}
+    .back-link,.action-pill,.lang-pill{padding:5px 8px;font-size:11px}
+    .nav-pill{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px;top:auto;z-index:55;justify-content:center;padding:4px;overflow-x:auto;scrollbar-width:none}
     .nav-pill::-webkit-scrollbar{display:none}
     .nav-pill button{padding:7px 10px;font-size:11.5px;flex-shrink:0}
-    .drawer{top:52px;left:8px;width:calc(100vw - 16px);max-height:calc(100vh - 150px)}
+    .drawer{top:calc(48px + env(safe-area-inset-top));left:8px;width:calc(100vw - 16px);max-height:calc(100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
     .drawer.collapsed{width:auto}
-    .budget-pill{bottom:66px;right:8px;padding:7px 11px;min-width:170px}
-    .sel-bar{bottom:118px;border-radius:16px;padding:6px 9px}
+    .budget-pill{top:calc(48px + env(safe-area-inset-top));right:8px;bottom:auto;padding:5px 9px;min-width:138px;border-radius:12px}
+    .bp-top{font-size:10px;gap:6px}
+    .bp-main{font-size:11.5px}
+    .bp-sub{font-size:10px}
+    .sel-bar{bottom:calc(58px + env(safe-area-inset-bottom));border-radius:16px;padding:6px 9px;gap:6px}
     .hint-pill{display:none}
-    #ps5Joy{left:14px;bottom:66px}
-    #ps5JoyBase{width:104px;height:104px}
+    #ps5Joy{left:14px;bottom:calc(62px + env(safe-area-inset-bottom))}
+    #ps5JoyBase{width:102px;height:102px}
+  }
+  @media(max-width:480px){
+    .hide-xs{display:none}
   }
 </style>
 <script type="importmap">
@@ -173,7 +181,7 @@
 
 <header class="top-chrome">
   <div class="left-pills">
-    <a class="glass-pill back-link" href="./" id="backOzana" data-ro="← Apartament Ozana" data-en="← Ozana Apartment">← Apartament Ozana</a>
+    <a class="glass-pill back-link" href="./" id="backOzana" data-ro="← <span class=&quot;hide-xs&quot;>Apartament </span>Ozana" data-en="← <span class=&quot;hide-xs&quot;>Ozana </span>Apartment">← <span class="hide-xs">Apartament </span>Ozana</a>
     <div class="glass-pill brand-pill">
       <span class="brand-title" data-ro="Ozana Park Residence · 2026" data-en="Ozana Park Residence · 2026">Ozana Park Residence · 2026</span>
       <span class="brand-badge" data-ro="Ansamblu Nou P+6E" data-en="New P+6E Complex">Ansamblu Nou P+6E</span>
@@ -188,7 +196,7 @@
   <div class="right-pills">
     <button class="glass-pill action-pill" id="btnWalk16" style="display:none" data-ro="🚶 Plimbă-te 16mm" data-en="🚶 Walk 16mm">🚶 Plimbă-te 16mm</button>
     <button class="glass-pill lang-pill" id="btnLang">RO</button>
-    <a class="glass-pill action-pill" href="https://wa.me/40773868325?text=Buna%20George%2C%20sunt%20interesat%20de%20turul%203D%20si%20configuratorul%20de%20apartamente." target="_blank" rel="noopener">💬 WhatsApp</a>
+    <a class="glass-pill action-pill" href="https://wa.me/40773868325?text=Buna%20George%2C%20sunt%20interesat%20de%20turul%203D%20si%20configuratorul%20de%20apartamente." target="_blank" rel="noopener">💬<span class="hide-xs"> WhatsApp</span></a>
   </div>
 </header>
 
@@ -220,7 +228,8 @@
     </div>
 
     <div class="unit-list" id="unitList"></div>
-
+  </div>
+  <div class="d-foot">
     <button class="cta-gold" id="btnEnterApt" data-ro="🛋️ Intră &amp; Mobilează Apartamentul Gol" data-en="🛋️ Enter &amp; Furnish Empty Apartment">🛋️ Intră &amp; Mobilează Apartamentul Gol</button>
   </div>
 </aside>
@@ -365,9 +374,10 @@ const COMPLEX_UNITS = [];
 })();
 
 /* ---------- Three.js Core Setup ---------- */
+const isMobile = matchMedia('(pointer: coarse)').matches || window.innerWidth <= 768;
 const wrap = document.getElementById('canvasWrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -399,7 +409,8 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight('#fff5e0', 2.15);
 sunLight.position.set(28, 36, 24);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+const sm = isMobile ? 1024 : 2048;
+sunLight.shadow.mapSize.set(sm, sm);
 sunLight.shadow.camera.near = 2;
 sunLight.shadow.camera.far = 110;
 const d = 30;
@@ -1264,6 +1275,7 @@ function updateJoy(clientX, clientY) {
   joyDirs.w?.classList.toggle('lit', joyX < -0.25);
 }
 
+joyBase.addEventListener('touchstart', e => { if (walkMode && mode === 'interior') e.preventDefault(); }, { passive: false });
 joyBase.addEventListener('pointerdown', e => {
   if (!walkMode || mode !== 'interior') return;
   e.preventDefault(); e.stopPropagation();
@@ -1336,7 +1348,7 @@ function updatePointerNDC(e) {
 
 renderer.domElement.addEventListener('pointerdown', e => {
   if (walkMode) {
-    if (e.pointerId === joyPid) return;
+    if (e.pointerId === joyPid || lookPid !== null) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     lookPid = e.pointerId;
     prevLookX = e.clientX; prevLookY = e.clientY;
@@ -1506,6 +1518,8 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keyup', e => keysDown.delete(e.code));
+window.addEventListener('blur', () => { keysDown.clear(); resetJoy(); lookPid = null; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keysDown.clear(); resetJoy(); lookPid = null; } });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

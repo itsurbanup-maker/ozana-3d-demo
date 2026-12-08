@@ -2,7 +2,7 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Apartament 3 Camere Ozana — Tur Interactiv 3D, Plan &amp; Zona (v3)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -20,7 +20,7 @@
     --shadow:0 14px 40px rgba(0,0,0,.45);
   }
   *{box-sizing:border-box}
-  html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+  html,body{margin:0;width:100%;height:100%;height:100dvh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
   button,a{font-family:inherit}
 
   /* Floating Top Frosted-Glass Chrome */
@@ -44,7 +44,7 @@
   .lang-pill:hover{border-color:#fff}
 
   /* 3D Canvas Viewport (kept mounted for instant WebGL switching) */
-  #v3d{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1;visibility:hidden;pointer-events:none;transition:opacity .15s}
+  #v3d{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1;visibility:hidden;pointer-events:none;transition:opacity .15s;touch-action:none}
   #v3d.vis{visibility:visible;pointer-events:auto}
 
   /* Tab Overlays */
@@ -201,6 +201,8 @@
   #areaMap{width:100%;height:100%;background:#111722;position:relative;z-index:1}
   .area-sidebar{position:absolute;top:74px;left:14px;bottom:106px;width:320px;z-index:1100;background:var(--glass-light);color:#0f172a;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(15,23,42,.12);border-radius:18px;box-shadow:0 16px 42px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
   .as-head{padding:14px 14px 10px;border-bottom:1px solid rgba(15,23,42,.08)}
+  .as-head-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .as-mob-toggle{display:none;background:#0f172a;color:#fff;border:0;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
   .as-head h3{margin:0 0 2px;font-size:15px;font-weight:800;color:#0f172a}
   .as-head small{font-size:11.5px;color:#475569}
   .as-filters{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
@@ -290,7 +292,7 @@
     .area-detail{width:265px}
   }
   @media (max-width:768px){
-    .top-chrome{top:8px;bottom:auto;left:8px;right:8px;justify-content:space-between;flex-wrap:nowrap;gap:6px}
+    .top-chrome{top:max(8px,env(safe-area-inset-top));bottom:auto;left:8px;right:8px;justify-content:space-between;flex-wrap:nowrap;gap:6px}
     .brand-title{display:none}
     .brand-pill{padding:3px 6px}
     .brand-badge{font-size:10px;padding:3px 7px}
@@ -298,21 +300,46 @@
     .right-pills .action-pill{padding:6px 9px;font-size:11px}
     .right-pills .lang-pill{padding:6px 9px;font-size:11px}
     .right-pills .action-pill[data-hide-mob]{display:none}
-    .nav-pill{position:fixed;bottom:10px;left:8px;right:8px;z-index:55;max-width:none;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;padding:4px;scrollbar-width:none}
+    .nav-pill{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:8px;right:8px;z-index:55;max-width:none;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;padding:4px;scrollbar-width:none}
     .nav-pill::-webkit-scrollbar{display:none}
     .nav-pill button{padding:7px 10px;font-size:11.5px;flex-shrink:0}
-    .drawer-left{top:52px;left:8px;width:calc(100vw - 16px);max-height:46vh}
+    .drawer-left{top:calc(50px + env(safe-area-inset-top));left:8px;width:calc(100vw - 16px);max-height:46vh}
     .drawer-left.collapsed{width:auto}
-    .sun-dock{top:52px;bottom:auto;left:8px;width:calc(100vw - 16px)}
-    .highlights-wrap{top:auto;bottom:64px;right:8px;width:calc(100vw - 16px);max-height:40vh}
+    .sun-dock{top:calc(50px + env(safe-area-inset-top));bottom:auto;left:8px;width:calc(100vw - 16px)}
+    .sun-dock.collapsed{width:auto}
+    .highlights-wrap{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));right:8px;width:calc(100vw - 16px);max-height:44vh}
+    .highlights-wrap.collapsed{width:auto;max-width:calc(100vw - 16px)}
     .walk-pill,.walk-pill.right-dock{display:none}
-    .plan-shell{padding:54px 10px 68px;grid-template-columns:1fr;grid-template-rows:235px 1fr}
-    .gal-cinema{padding:54px 10px 68px}
-    .area-sidebar{top:52px;left:8px;right:8px;width:auto;bottom:auto;max-height:36vh}
-    .area-detail{top:auto;bottom:108px;left:8px;right:8px;width:auto}
-    .map-switcher{bottom:64px;left:8px}
-    .map-tools-bar{left:8px;bottom:134px}
+    .plan-shell{padding:calc(52px + env(safe-area-inset-top)) 8px calc(66px + env(safe-area-inset-bottom));grid-template-columns:1fr;grid-template-rows:minmax(250px,50dvh) 1fr;gap:8px}
+    .plan-stage{order:-1;padding:8px}
+    .plan-board{max-height:100%}
+    .plan-hint-bar{display:none}
+    .hotspot{width:26px;height:26px}
+    .gal-cinema{padding:calc(52px + env(safe-area-inset-top)) 8px calc(66px + env(safe-area-inset-bottom));gap:7px}
+    .gal-filters{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-bottom:2px}
+    .gal-filters::-webkit-scrollbar{display:none}
+    .gal-filters button{flex-shrink:0;font-size:11px;padding:5px 10px}
+    .gal-arrow{width:36px;height:36px;font-size:15px}
+    .gal-strip img{width:72px;height:48px}
+    .area-sidebar{top:calc(50px + env(safe-area-inset-top));left:8px;right:8px;width:auto;bottom:auto;max-height:38vh}
+    .area-sidebar.collapsed{width:auto;right:auto;max-height:none;border-radius:999px}
+    .area-sidebar.collapsed .as-head{padding:7px 11px;border-bottom:0}
+    .area-sidebar.collapsed .as-filters,.area-sidebar.collapsed .as-list,.area-sidebar.collapsed small,.area-sidebar.collapsed h3{display:none}
+    .as-mob-toggle{display:inline-flex;align-items:center;gap:4px}
+    .area-detail{top:auto;bottom:calc(62px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto}
+    .map-switcher{bottom:calc(62px + env(safe-area-inset-bottom));left:8px;padding:4px 9px 4px 4px}
+    .map-tools-bar{left:8px;bottom:calc(122px + env(safe-area-inset-bottom));gap:5px}
+    .map-tool-btn{padding:6px 9px;font-size:11px}
+    .modal-bg{padding:10px}
+    .spec-card{padding:15px;max-height:86dvh;-webkit-overflow-scrolling:touch}
+    .spec-grid{grid-template-columns:repeat(2,1fr)}
+    .spec-head h2{font-size:16.5px}
+    .spec-price{font-size:15px}
     .roi-sliders,.roi-out{grid-template-columns:1fr}
+  }
+  @media (max-width:430px){
+    .brand-badge{font-size:9.5px;padding:2px 6px}
+    .right-pills .action-pill,.right-pills .lang-pill{padding:5px 8px;font-size:10.5px}
   }
   @media (max-width:370px){
     .brand-pill{display:none}
@@ -336,13 +363,13 @@
   </nav>
 
   <div class="right-pills">
-    <a class="glass-pill action-pill" href="./ansamblu.html?v=6" id="btnAnsamblu" data-ro="🏢 Ansamblu Nou" data-en="🏢 New Complex" style="border-color:rgba(255,183,3,.55);color:var(--accent)">🏢 Ansamblu Nou</a>
+    <a class="glass-pill action-pill" href="./ansamblu.html?v=7" id="btnAnsamblu" data-ro="🏢 Ansamblu Nou" data-en="🏢 New Complex" style="border-color:rgba(255,183,3,.55);color:var(--accent)">🏢 Ansamblu Nou</a>
     <button class="glass-pill action-pill" id="btnSpec" data-ro="📋 Fișă" data-en="📋 Specs">📋 Fișă</button>
     <button class="glass-pill lang-pill" id="btnLang" title="Switch RO / EN">RO</button>
   </div>
 </header>
 
-<iframe id="v3d" class="vis" src="./view.html?v=9&amp;embed=1&amp;pose=5.05,7.10,0,18,-4" allow="fullscreen; pointer-lock" title="PlanTo3D Ozana Cycles 3D"></iframe>
+<iframe id="v3d" class="vis" src="./view.html?v=10&amp;embed=1&amp;pose=5.05,7.10,0,18,-4" allow="fullscreen; pointer-lock" title="PlanTo3D Ozana Cycles 3D"></iframe>
 
 <!-- TAB 1: FREE ROAM 3D -->
 <section id="paneFreeroam" class="view-layer pass-through active">
@@ -481,9 +508,12 @@
   <div class="area-wrap">
     <div id="areaMap"></div>
 
-    <aside class="area-sidebar">
+    <aside class="area-sidebar" id="areaSidebar">
       <div class="as-head">
-        <h3 id="asTitle">În jurul proprietății · Ozana</h3>
+        <div class="as-head-top">
+          <h3 id="asTitle">În jurul proprietății · Ozana</h3>
+          <button class="as-mob-toggle" id="btnToggleAreaList">▾ Locații (12)</button>
+        </div>
         <small id="asSub">Bl. PM25 · Bd. Theodor Pallady 22 / Piața Trapezului</small>
         <div class="as-filters" id="asFilters"></div>
       </div>
@@ -936,6 +966,19 @@
   }
   document.getElementById('galPrev').onclick = function () { galIndex = (galIndex - 1 + galFiltered.length) % galFiltered.length; renderGalleryMain(); };
   document.getElementById('galNext').onclick = function () { galIndex = (galIndex + 1) % galFiltered.length; renderGalleryMain(); };
+  (function setupGalSwipe() {
+    var st = document.querySelector('.gal-stage'), sx = 0, sy = 0;
+    if (!st) return;
+    st.addEventListener('touchstart', function (e) { if (e.touches[0]) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+    st.addEventListener('touchend', function (e) {
+      if (!e.changedTouches[0]) return;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0) document.getElementById('galNext').click();
+        else document.getElementById('galPrev').click();
+      }
+    }, { passive: true });
+  })();
   document.getElementById('btnGalTo3d').onclick = function () {
     var p = galFiltered[galIndex];
     var rm = ROOMS.find(function (r) { return r.id === (p && p.roomId); });
@@ -1047,7 +1090,23 @@
       nbBox.appendChild(b);
     });
     document.getElementById('areaDetail').classList.add('open');
+    if (window.innerWidth <= 768) {
+      var asb = document.getElementById('areaSidebar');
+      asb.classList.add('collapsed');
+      syncAreaToggleTxt();
+    }
   }
+  function syncAreaToggleTxt() {
+    var asb = document.getElementById('areaSidebar');
+    var btn = document.getElementById('btnToggleAreaList');
+    if (!asb || !btn) return;
+    var isCol = asb.classList.contains('collapsed');
+    btn.textContent = (isCol ? '▸ ' : '▾ ') + (lang === 'en' ? 'Places (' + POIS.length + ')' : 'Locații (' + POIS.length + ')');
+  }
+  document.getElementById('btnToggleAreaList').onclick = function () {
+    document.getElementById('areaSidebar').classList.toggle('collapsed');
+    syncAreaToggleTxt();
+  };
 
   document.getElementById('adClose').onclick = function () {
     activePoiId = null;
@@ -1241,12 +1300,22 @@
   }
   document.getElementById('rngAvans').oninput = calcMortgageROI;
   document.getElementById('rngAni').oninput = calcMortgageROI;
-  if (window.innerWidth < 768) {
+  if (window.innerWidth <= 768) {
     document.getElementById('roomDrawer').classList.add('collapsed');
     document.getElementById('btnToggleDrawer').textContent = lang === 'en' ? 'Rooms ▶' : 'Camere ▶';
     document.getElementById('sunDock').classList.add('collapsed');
     document.getElementById('btnToggleSunDock').textContent = '▲';
+    document.getElementById('highlightsWrap').classList.add('collapsed');
+    document.getElementById('btnToggleHL').textContent = lang === 'en' ? '✨ Highlights ▼' : '✨ Repere bloc ▼';
+    document.getElementById('areaSidebar').classList.add('collapsed');
+    syncAreaToggleTxt();
   }
+  window.addEventListener('resize', function () {
+    if (areaMap) areaMap.invalidateSize();
+  });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { if (areaMap) areaMap.invalidateSize(); }, 250);
+  });
 
   document.querySelectorAll('#lensBtns button').forEach(function (b) {
     b.onclick = function () {
