@@ -521,7 +521,7 @@ function toggleRec() {
 // ---- automatic tour (G): the route of walk.tourRoute, stepped like its test, recorded as one video
 const LOOK = 5;           // seconds of looking around in each room
 let tour = null, route = null;
-function startTour() {
+function startTour(recordVideo = true) {
   if (renderer.xr.isPresenting) return;   // a camera turned for you in a headset makes people sick
   if (measuring) setMeasure(false);      // the tape would be filmed
   if (topView) toggleTop();
@@ -530,10 +530,11 @@ function startTour() {
   document.exitPointerLock?.();          // the mouse would fight the camera
   $('overlay').style.display = 'none';
   Object.assign(p, { x: route[0].x, y: route[0].y, z: route[0].z, pitch: 0 });
-  tour = { route, i: 0, n: 0, budget: 0, look: -1, yaw: 0, cam: null, rec: !rec };
+  tour = { route, i: 0, n: 0, budget: 0, look: -1, yaw: 0, cam: null, rec: recordVideo && !rec };
   if (tour.rec) toggleRec();
   $('tour').textContent = 'Stop tour';
   $('tour').classList.add('live');
+  if (window.parent !== window) window.parent.postMessage({ type: 'ozana_autotour_state', active: true }, '*');
 }
 function stopTour() {
   if (!tour) return;
@@ -542,6 +543,7 @@ function stopTour() {
   $('tour').textContent = 'Tour';
   $('tour').classList.remove('live');
   $('overlay').style.display = isEmbed || locked || topView ? 'none' : 'flex';
+  if (window.parent !== window) window.parent.postMessage({ type: 'ozana_autotour_state', active: false }, '*');
 }
 function tourStep(dt) {
   const w = tour.route[tour.i];
@@ -740,12 +742,75 @@ window.addEventListener('message', (e) => {
     ozanaBlock?.setSun?.(Number(d.dayOfYear || 172), Number(d.secondsOfDay ?? 37800));
   } else if (d.type === 'ozana_traffic') {
     ozanaBlock?.setTrafficVisible?.(!!d.visible);
+// ---- Before / After Renovation mode (original listing finishes vs Scandinavian Modern)
+let origMatSnapshot = null;
+let renoTextures = null;
+function snapshotMaterials() {
+  if (origMatSnapshot) return;
+  origMatSnapshot = new Map();
+  for (const list of Object.values(mats)) {
+    for (const m of list) origMatSnapshot.set(m, { color: m.color ? m.color.clone() : null, map: m.map || null });
+  }
+}
+async function setInteriorStyle(style) {
+  snapshotMaterials();
+  if (style !== 'renovated') {
+    for (const [m, sv] of origMatSnapshot.entries()) {
+      if (sv.color && m.color) m.color.copy(sv.color);
+      m.map = sv.map;
+      m.needsUpdate = true;
+    }
+    return;
+  }
+  if (!renoTextures) {
+    const loadRep = async (file, rx, ry) => {
+      try {
+        const t = await texLoader.loadAsync(base + 'finishes/' + file);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(rx, ry);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = maxAniso;
+        return t;
+      } catch { return null; }
+    };
+    renoTextures = {
+      parquet: await loadRep('parquet.jpg', 2.4, 2.4),
+      marble: await loadRep('marble.jpg', 2.0, 2.0),
+    };
+  }
+  const paint = (names, hex, tex = null) => {
+    for (const name of names) {
+      for (const m of mats[name] || []) {
+        if (m.color) m.color.setHex(hex);
+        if (tex !== undefined) m.map = tex;
+        m.needsUpdate = true;
+      }
+    }
+  };
+  paint(['wall', 'ceiling'], 0xf7f5f0, undefined);
+  paint(['oz_carpet', 'oz_green_wood', 'oz_terracotta', 'oz_balc_carpet'], 0xf3e8d4, renoTextures.parquet);
+  paint(['walltile', 'oz_tex_kitchen_wave', 'oz_tex_shower', 'concrete'], 0xf5f6f8, renoTextures.marble);
+  paint(['oz_mint_velvet', 'oz_floral_pillow'], 0xe4ddd2, null);
+  paint(['oz_orange_pillow', 'oz_gnome_blue', 'oz_gnome_red'], 0x8b9d91, null);
+  paint(['oz_blue_curt', 'oz_mustard_curt', 'oz_cream_curt', 'oz_tex_brocade'], 0xf0ece3, null);
+  paint(['oz_tex_bedspread'], 0xeae7df, null);
+  paint(['oz_honey_wood', 'oz_mahogany', 'oz_walnut_dark', 'oz_beech', 'oz_door_wood', 'oz_cream_cab', 'oz_tex_vitrine', 'oz_tex_teddy'], 0xd9c2a3, null);
+  paint(['oz_red_chair', 'oz_leather_brown'], 0x4b5563, null);
+}
+
   } else if (d.type === 'ozana_fov') {
     walkFov = Math.max(38, Math.min(100, Number(d.fov) || 84));
     if (!topView) {
       camera.fov = walkFov;
       camera.updateProjectionMatrix();
     }
+  } else if (d.type === 'ozana_style') {
+    setInteriorStyle(d.style === 'renovated' ? 'renovated' : 'original');
+  } else if (d.type === 'ozana_autotour') {
+    if (d.active) startTour(false);
+    else stopTour();
+  } else if (d.type === 'ozana_floor_focus') {
+    ozanaBlock?.setHighlightedFloor?.(Number(d.floor ?? 2));
   }
 });
 // recording hook: draw one frame at a pose (metres, radians) and return it as a JPEG data URL

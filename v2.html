@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apartament 3 Camere Ozana — Tur Interactiv 3D, Plan & Zona (v2)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+  :root{
+    --bg:#0b0e14;
+    --glass:rgba(16,20,29,.76);
+    --glass-light:rgba(255,255,255,.92);
+    --border:rgba(255,255,255,.14);
+    --accent:#ffb703;
+    --accent-dark:#d99500;
+    --blue:#2563eb;
+    --text:#f1f5f9;
+    --muted:#9fb0c8;
+    --shadow:0 14px 40px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+  button,a{font-family:inherit}
+
+  /* Floating Top Frosted-Glass Chrome */
+  .top-chrome{position:fixed;top:14px;left:14px;right:14px;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+  .top-chrome>*{pointer-events:auto}
+  .glass-pill{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:999px;box-shadow:var(--shadow);color:var(--text)}
+  .brand-pill{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 14px;cursor:pointer;transition:border-color .15s,transform .15s}
+  .brand-pill:hover{border-color:rgba(255,183,3,.65);transform:translateY(-1px)}
+  .brand-title{font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+  .brand-badge{background:var(--accent);color:#111;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap}
+
+  .nav-pill{display:flex;align-items:center;gap:4px;padding:4px;flex-wrap:wrap;justify-content:center}
+  .nav-pill button{background:transparent;border:0;color:#cbd5e1;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .nav-pill button:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .nav-pill button.active{background:#fff;color:#0f172a;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+
+  .right-pills{display:flex;align-items:center;gap:6px}
+  .action-pill{padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;text-decoration:none}
+  .action-pill:hover{border-color:rgba(255,183,3,.7);color:var(--accent)}
+  .lang-pill{padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:.04em}
+  .lang-pill:hover{border-color:#fff}
+
+  /* 3D Canvas Viewport (kept mounted for instant WebGL switching) */
+  #v3d{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1;visibility:hidden;pointer-events:none;transition:opacity .15s}
+  #v3d.vis{visibility:visible;pointer-events:auto}
+
+  /* Tab Overlays */
+  .view-layer{position:fixed;inset:0;z-index:15;display:none}
+  .view-layer.active{display:block}
+  .view-layer.pass-through{pointer-events:none}
+  .view-layer.pass-through>*{pointer-events:auto}
+
+  /* Tab 1: Free Roam Left Drawer + Hint */
+  .drawer-left{position:fixed;top:74px;left:14px;width:274px;max-height:calc(100vh - 148px);display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;transition:transform .2s,width .2s}
+  .drawer-left.collapsed{width:auto}
+  .drawer-left.collapsed .dl-body{display:none}
+  .dl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .dl-head h3{margin:0;font-size:13.5px;display:flex;align-items:center;gap:6px}
+  .dl-area{background:rgba(255,183,3,.18);color:var(--accent);padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700}
+  .mini-toggle{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer}
+  .mini-toggle:hover{border-color:var(--accent);color:var(--accent)}
+  .dl-body{padding:11px 13px 13px;overflow-y:auto;display:flex;flex-direction:column;gap:11px}
+  .room-pills{display:flex;flex-wrap:wrap;gap:5px}
+  .room-pills button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#dbe5f2;padding:5px 9px;border-radius:999px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .15s}
+  .room-pills button:hover{border-color:var(--accent)}
+  .room-pills button.cur{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+  .lens-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px;border-top:1px solid rgba(255,255,255,.08)}
+  .lens-lbl{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
+  .lens-btns{display:flex;gap:4px}
+  .lens-btns button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;padding:3px 8px;border-radius:999px;font-size:10.8px;font-weight:700;cursor:pointer;transition:all .15s}
+  .lens-btns button:hover{border-color:var(--accent)}
+  .lens-btns button.active{background:#fff;color:#0f172a;border-color:#fff}
+  .dl-sub{font-size:11px;color:var(--muted);margin:0}
+  .dl-thumbs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .dl-thumbs img{width:100%;height:74px;object-fit:cover;border-radius:9px;cursor:pointer;border:1.5px solid rgba(255,255,255,.14);transition:transform .15s,border-color .15s}
+  .dl-thumbs img:hover{transform:scale(1.03);border-color:var(--accent)}
+
+  .walk-pill{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(13,17,24,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);font-size:11.5px;color:#dbe4f0;white-space:nowrap;pointer-events:none;z-index:20}
+  .walk-pill b{color:var(--accent)}
+  .walk-pill.right-dock{left:auto;right:14px;transform:none}
+
+  /* Tab 2: Sun, Shadow & Traffic Dock */
+  .sun-dock{position:fixed;left:14px;bottom:56px;width:392px;max-width:calc(100vw - 28px);z-index:25;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+  .sun-dock.collapsed .sd-body{display:none}
+  .sd-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .sd-head b{font-size:13px;color:var(--accent);display:flex;align-items:center;gap:6px}
+  .sd-body{padding:11px 13px 12px;display:flex;flex-direction:column;gap:9px}
+  .sd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
+  .sd-slider{width:100%;accent-color:var(--accent);cursor:pointer;margin:2px 0}
+  .sd-presets{display:flex;gap:5px;flex-wrap:wrap}
+  .sd-presets button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:700;cursor:pointer}
+  .sd-presets button.active,.sd-presets button:hover{background:var(--accent);color:#111;border-color:var(--accent)}
+  .sd-time-in{background:#0f141e;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:3px 7px;font-size:12px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .sd-diag{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:7px 9px;font-size:11.2px;line-height:1.45;color:#dbe4f0}
+  .sd-diag b{color:var(--accent)}
+  .sd-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .sd-actions button,.sd-actions a{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.15);color:#f1f5f9;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+  .sd-actions button.on{background:rgba(34,197,94,.22);border-color:#22c55e;color:#86efac}
+  .sd-actions button:hover,.sd-actions a:hover{border-color:var(--accent);color:var(--accent)}
+  .traf-badge{font-size:10.8px;color:#cbd5e1;background:rgba(15,23,42,.7);padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.08)}
+
+  /* Tab 2: Macheta Bloc Highlights (Right floating stack styled like Watsi /amenities) */
+  .highlights-wrap{position:fixed;top:74px;right:14px;width:300px;max-height:calc(100vh - 150px);display:flex;flex-direction:column;gap:8px}
+  .hl-head{display:flex;justify-content:flex-end}
+  .hl-stack{display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-right:2px}
+  .highlights-wrap.collapsed .hl-stack{display:none}
+  .hl-card{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:14px;padding:11px 13px;box-shadow:var(--shadow);position:relative;transition:border-color .15s,transform .15s}
+  .hl-card.clickable{cursor:pointer}
+  .hl-card.clickable:hover{border-color:rgba(255,183,3,.75);transform:translateX(-2px)}
+  .hl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .hl-num{font-size:10.5px;font-weight:800;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+  .hl-arrow{font-size:11px;color:var(--accent);font-weight:700}
+  .hl-card h4{margin:0 0 3px;font-size:13px;color:#fff}
+  .hl-card p{margin:0;font-size:11.8px;color:#bfd0e4;line-height:1.4}
+
+  /* Tab 3: Interactive Cadastru Plan + Blue Pulsing Hotspots */
+  .plan-shell{width:100%;height:100%;padding:74px 14px 14px;display:grid;grid-template-columns:340px 1fr;gap:14px;background:radial-gradient(circle at 70% 45%,#182030 0%,#0b0e14 75%)}
+  .plan-sidebar{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden;box-shadow:var(--shadow)}
+  .ps-selected{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:13px;padding:12px}
+  .ps-selected h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .ps-selected h3 span{background:var(--accent);color:#111;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800}
+  .ps-thumbs{display:flex;gap:6px;margin:8px 0 10px;overflow-x:auto}
+  .ps-thumbs img{width:96px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer;border:1.5px solid rgba(255,255,255,.15);flex-shrink:0}
+  .ps-thumbs img:hover{border-color:var(--accent)}
+  .cta-primary{width:100%;background:var(--accent);color:#111;border:0;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .cta-primary:hover{background:#ffc93c}
+  .ps-table-wrap{flex:1;overflow-y:auto;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(10,13,20,.65)}
+  .ps-table{width:100%;border-collapse:collapse}
+  .ps-table th,.ps-table td{padding:8px 10px;font-size:12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
+  .ps-table th{position:sticky;top:0;background:#151c29;color:var(--muted);font-size:11px}
+  .ps-table tr[data-rid]{cursor:pointer;transition:background .12s}
+  .ps-table tr[data-rid]:hover{background:rgba(255,255,255,.06)}
+  .ps-table tr[data-rid].active{background:rgba(37,99,235,.28)}
+  .ps-table tr.tot td{font-weight:700;color:var(--accent);background:rgba(255,183,3,.08)}
+
+  .plan-stage{position:relative;background:#0e131c;border:1px solid var(--border);border-radius:18px;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;box-shadow:var(--shadow)}
+  .plan-stage-tools{position:absolute;top:12px;right:12px;z-index:6;display:flex;gap:6px}
+  .plan-board{position:relative;aspect-ratio:1200 / 1207;height:100%;max-height:calc(100vh - 124px);max-width:100%;border-radius:12px;overflow:hidden;box-shadow:0 16px 45px rgba(0,0,0,.6);transition:transform .2s}
+  .plan-board.zoomed{transform:scale(1.22);transform-origin:center center}
+  .plan-board img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+
+  @keyframes pulseRing{0%{transform:translate(-50%,-50%) scale(1);opacity:.75}70%{transform:translate(-50%,-50%) scale(2.15);opacity:0}100%{transform:translate(-50%,-50%) scale(2.15);opacity:0}}
+  .hotspot{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:var(--blue);border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer;z-index:5;padding:0;transition:transform .15s,background .15s}
+  .hotspot::before{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;background:rgba(37,99,235,.55);animation:pulseRing 2.1s ease-out infinite;pointer-events:none}
+  .hotspot:hover,.hotspot.active{transform:translate(-50%,-50%) scale(1.24);background:var(--accent);border-color:#111}
+  .hotspot.active::before{background:rgba(255,183,3,.5)}
+  .hs-tip{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(12,16,24,.92);color:#fff;padding:4px 8px;border-radius:7px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.18);pointer-events:none;opacity:0;transition:opacity .12s}
+  .hotspot:hover .hs-tip,.hotspot.active .hs-tip{opacity:1}
+  .plan-hint-bar{position:absolute;left:14px;bottom:14px;background:rgba(13,17,24,.82);border:1px solid rgba(255,255,255,.14);padding:6px 11px;border-radius:999px;font-size:11.5px;color:#dbe4f0;z-index:6}
+
+  /* Tab 4: Gallery Cinema Viewer (Watsi /gallery aesthetic) */
+  .gal-cinema{width:100%;height:100%;background:#07090e;padding:74px 18px 14px;display:flex;flex-direction:column;gap:10px}
+  .gal-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .gal-filters{display:flex;gap:6px;flex-wrap:wrap}
+  .gal-filters button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}
+  .gal-filters button.active{background:#fff;color:#0f172a;border-color:#fff}
+  .gal-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0d1119;border:1px solid rgba(255,255,255,.09);border-radius:16px;overflow:hidden}
+  .gal-stage img{max-width:100%;max-height:100%;object-fit:contain}
+  .gal-arrow{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(15,20,30,.82);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .gal-arrow:hover{border-color:var(--accent);color:var(--accent)}
+  .gal-arrow.prev{left:14px}
+  .gal-arrow.next{right:14px}
+  .gal-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 4px}
+  .gal-cap{font-size:13px;color:#e2e8f0}
+  .gal-cap b{color:var(--accent)}
+  .gal-actions{display:flex;align-items:center;gap:10px}
+  .gal-count{font-size:12px;color:var(--muted);font-weight:700}
+  .gal-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px}
+  .gal-strip img{width:92px;height:58px;object-fit:cover;border-radius:8px;cursor:pointer;opacity:.55;border:2px solid transparent;flex-shrink:0;transition:all .15s}
+  .gal-strip img:hover{opacity:.9}
+  .gal-strip img.active{opacity:1;border-color:var(--accent)}
+
+  /* Tab 5: Zona Ozana Leaflet Map (Watsi /area layout) */
+  .area-wrap{width:100%;height:100%;position:relative}
+  #areaMap{width:100%;height:100%;background:#111722;position:relative;z-index:1}
+  .area-sidebar{position:absolute;top:74px;left:14px;bottom:106px;width:320px;z-index:1100;background:var(--glass-light);color:#0f172a;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(15,23,42,.12);border-radius:18px;box-shadow:0 16px 42px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+  .as-head{padding:14px 14px 10px;border-bottom:1px solid rgba(15,23,42,.08)}
+  .as-head h3{margin:0 0 2px;font-size:15px;font-weight:800;color:#0f172a}
+  .as-head small{font-size:11.5px;color:#475569}
+  .as-filters{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+  .as-filters button{background:#e2e8f0;border:0;color:#334155;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer}
+  .as-filters button.active{background:#0f172a;color:#fff}
+  .as-list{flex:1;overflow-y:auto;padding:8px}
+  .poi-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:11px;cursor:pointer;transition:background .12s}
+  .poi-row:hover{background:rgba(15,23,42,.06)}
+  .poi-row.active{background:#0f172a;color:#fff}
+  .poi-row-l{display:flex;align-items:center;gap:9px;min-width:0}
+  .poi-ico{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;background:#f1f5f9;border:1px solid rgba(15,23,42,.12)}
+  .poi-row.active .poi-ico{background:var(--accent);border-color:var(--accent)}
+  .poi-name{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .poi-cat{font-size:10.5px;opacity:.72}
+  .poi-dist{font-size:11.5px;font-weight:800;white-space:nowrap;color:#0f172a}
+  .poi-row.active .poi-dist{color:var(--accent)}
+
+  .area-detail{position:absolute;top:74px;right:14px;width:310px;z-index:1100;background:var(--glass-light);color:#0f172a;border:1px solid rgba(15,23,42,.12);border-radius:18px;padding:14px;box-shadow:0 16px 42px rgba(0,0,0,.35);display:none}
+  .area-detail.open{display:block}
+  .ad-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .ad-badge{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:999px;background:#e2e8f0;color:#1e293b}
+  .ad-close{background:#e2e8f0;border:0;width:26px;height:26px;border-radius:50%;cursor:pointer;font-weight:800;color:#334155}
+  .area-detail h3{margin:8px 0 3px;font-size:16px;font-weight:800;color:#0f172a}
+  .ad-addr{font-size:12px;color:#475569;margin-bottom:10px}
+  .ad-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:11px}
+  .ad-stat{background:#f1f5f9;border-radius:10px;padding:7px 8px;text-align:center}
+  .ad-stat small{display:block;font-size:10px;color:#64748b}
+  .ad-stat b{font-size:12.5px;color:#0f172a}
+  .ad-dir{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:#0f172a;color:#fff;text-decoration:none;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:700}
+  .ad-dir:hover{background:#1e293b}
+  .ad-nearby{margin-top:11px;border-top:1px solid rgba(15,23,42,.1);padding-top:9px}
+  .ad-nearby small{display:block;font-size:10.5px;font-weight:700;color:#64748b;margin-bottom:6px}
+  .ad-nb-chips{display:flex;flex-wrap:wrap;gap:5px}
+  .ad-nb-chips button{background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer}
+  .ad-nb-chips button:hover{background:#0f172a;color:#fff;border-color:#0f172a}
+
+  /* Watsi-style Bottom-left Satellite/Map Thumb Switcher */
+  .map-switcher{position:absolute;left:14px;bottom:14px;z-index:1100;display:flex;align-items:center;gap:9px;background:var(--glass-light);color:#0f172a;padding:6px 12px 6px 6px;border-radius:14px;border:1px solid rgba(15,23,42,.15);box-shadow:0 10px 28px rgba(0,0,0,.35);cursor:pointer}
+  .ms-thumb{width:54px;height:54px;border-radius:10px;border:2px solid #0f172a;overflow:hidden;position:relative;flex-shrink:0}
+  .ms-thumb.vec{background:linear-gradient(135deg,#e2e8f0 25%,#f8fafc 25%,#f8fafc 50%,#cbd5e1 50%,#cbd5e1 75%,#93c5fd 75%)}
+  .ms-thumb.sat{background:radial-gradient(circle at 30% 35%,#2f4f38,#1b3124 55%,#111e18)}
+  .ms-meta b{display:block;font-size:12.5px;font-weight:800}
+  .ms-meta span{font-size:11px;color:#475569}
+  .map-tools-bar{position:absolute;left:198px;bottom:14px;z-index:1100;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .map-tool-btn{background:var(--glass-light);color:#0f172a;border:1px solid rgba(15,23,42,.15);border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.28);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+  .map-tool-btn.on{background:#0f172a;color:#4ade80;border-color:#0f172a}
+  .map-tool-btn:hover{transform:translateY(-1px)}
+  .sv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+  .sv-card{background:#1b2232;border:1px solid #2e3950;border-radius:14px;padding:13px;color:#f1f5f9;text-decoration:none;display:flex;flex-direction:column;gap:5px;transition:border-color .15s,transform .15s}
+  .sv-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .sv-card b{font-size:13.5px;color:var(--accent)}
+  .sv-card span{font-size:12px;color:#cbd5e1}
+  .sv-card small{font-size:11px;color:#93c5fd;margin-top:2px}
+
+  /* Custom Leaflet Pins */
+  .leaflet-div-icon{background:transparent;border:0}
+  .pin-home{background:#0f172a;color:#ffb703;border:2.5px solid #ffb703;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);transform:translate(-50%,-50%)}
+  .pin-poi{width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid #0f172a;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.35);transform:translate(-50%,-50%);transition:transform .15s}
+  .pin-poi:hover{transform:translate(-50%,-50%) scale(1.14)}
+  .pin-poi-active{display:inline-flex;align-items:center;gap:6px;background:#0f172a;color:#fff;border:2px solid var(--accent);padding:4px 10px 4px 6px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.5);transform:translate(-18px,-50%)}
+
+  /* Spec Sheet Modal */
+  .modal-bg{position:fixed;inset:0;z-index:90;background:rgba(6,8,13,.84);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-bg.open{display:flex}
+  .spec-card{width:min(820px,96vw);max-height:88vh;overflow-y:auto;background:#131823;border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.7)}
+  .spec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .spec-head h2{margin:0 0 6px;font-size:20px;line-height:1.25}
+  .spec-price{display:inline-block;background:var(--accent);color:#111;font-weight:800;font-size:18px;padding:4px 12px;border-radius:9px}
+  .spec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+  .spec-box{background:#1b2232;border:1px solid #2b354a;border-radius:12px;padding:10px 12px}
+  .spec-box small{display:block;font-size:11px;color:var(--muted)}
+  .spec-box b{font-size:14px}
+  .spec-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  .spec-chips span{background:#1d2536;border:1px solid #303c54;padding:4px 10px;border-radius:999px;font-size:12px;color:#d6e0f0}
+  .spec-desc{background:#0f141e;border:1px solid #242d40;border-radius:12px;padding:14px;white-space:pre-line;line-height:1.58;font-size:13.5px;color:#cfd8e6}
+  .spec-foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  @media (max-width:980px){
+    .top-chrome{flex-wrap:wrap}
+    .brand-title{display:none}
+    .plan-shell{grid-template-columns:1fr;grid-template-rows:270px 1fr}
+    .highlights-wrap{width:240px}
+    .sun-dock{width:310px}
+    .sv-grid{grid-template-columns:1fr}
+    .map-tools-bar{left:14px;bottom:92px}
+    .area-sidebar{width:265px;bottom:142px}
+    .area-detail{width:265px}
+    .spec-grid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<header class="top-chrome">
+  <div class="glass-pill brand-pill" id="brandPill" title="Deschide fișa proprietății">
+    <span class="brand-title" id="brandTitle">Ozana · 3 Camere</span>
+    <span class="brand-badge">115.000 € · 63.1 m²</span>
+  </div>
+
+  <nav class="glass-pill nav-pill" id="mainNav">
+    <button data-tab="freeroam" class="active" data-ro="🚶 Tur 3D" data-en="🚶 3D Walk">🚶 Tur 3D</button>
+    <button data-tab="dollhouse" data-ro="🏠 Machetă Bloc" data-en="🏠 P+4E Block">🏠 Machetă Bloc</button>
+    <button data-tab="plan" data-ro="📐 Plan Interactiv" data-en="📐 Floor Plan">📐 Plan Interactiv</button>
+    <button data-tab="gallery" data-ro="📸 Galerie (14)" data-en="📸 Gallery (14)">📸 Galerie (14)</button>
+    <button data-tab="area" data-ro="🗺️ Zona Ozana" data-en="🗺️ Ozana Area">🗺️ Zona Ozana</button>
+  </nav>
+
+  <div class="right-pills">
+    <button class="glass-pill action-pill" id="btnSpec" data-ro="📋 Fișă" data-en="📋 Specs">📋 Fișă</button>
+    <button class="glass-pill lang-pill" id="btnLang" title="Switch RO / EN">RO</button>
+  </div>
+</header>
+
+<iframe id="v3d" class="vis" src="./view.html?embed=1&amp;pose=5.05,7.10,0,18,-4" allow="fullscreen; pointer-lock" title="PlanTo3D Ozana Cycles 3D"></iframe>
+
+<!-- TAB 1: FREE ROAM 3D -->
+<section id="paneFreeroam" class="view-layer pass-through active">
+  <aside class="drawer-left" id="roomDrawer">
+    <div class="dl-head">
+      <h3><span id="dlTitle">1. Living</span> <span class="dl-area" id="dlArea">17.7 m²</span></h3>
+      <button class="mini-toggle" id="btnToggleDrawer">◀</button>
+    </div>
+    <div class="dl-body">
+      <div class="room-pills" id="roomPills"></div>
+      <div class="lens-row">
+        <span class="lens-lbl" id="lensLbl">📷 Obiectiv:</span>
+        <div class="lens-btns" id="lensBtns">
+          <button data-fov="84" class="active">16mm</button>
+          <button data-fov="64">24mm</button>
+          <button data-fov="48">35mm</button>
+        </div>
+      </div>
+      <p class="dl-sub" id="dlSub">Poze reale din cameră (click pentru galerie):</p>
+      <div class="dl-thumbs" id="dlThumbs"></div>
+    </div>
+  </aside>
+  <div class="walk-pill" id="walkHint"><b>Free Roam:</b> Trage mouse-ul · <b>WASD</b> / săgeți · <b>Shift</b> alergare · <b>Measure / Finishes</b> jos</div>
+</section>
+
+<!-- TAB 2: MACHETA BLOC P+4E -->
+<section id="paneDollhouse" class="view-layer pass-through">
+  <aside class="sun-dock" id="sunDock">
+    <div class="sd-head">
+      <b id="sdHeadTitle">☀️ Soare, Umbre &amp; Trafic</b>
+      <button class="mini-toggle" id="btnToggleSunDock">▼</button>
+    </div>
+    <div class="sd-body">
+      <div>
+        <div class="sd-row"><span id="sdDatePrefix">Data:</span><b id="sunDateLbl">21 Iunie</b></div>
+        <input class="sd-slider" type="range" id="sunDaySlider" min="1" max="365" value="172">
+        <div class="sd-presets" id="sunPresets">
+          <button data-day="172" class="active">21 Iun</button>
+          <button data-day="80">21 Mar</button>
+          <button data-day="265">22 Sep</button>
+          <button data-day="355">21 Dec</button>
+        </div>
+      </div>
+      <div>
+        <div class="sd-row">
+          <span id="sdTimePrefix">Ora exactă:</span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input class="sd-time-in" type="time" step="1" id="sunTimeInput" value="10:30:00">
+            <button class="mini-toggle" id="btnSunPlay" title="Play / Pause">▶</button>
+          </div>
+        </div>
+        <input class="sd-slider" type="range" id="sunSecSlider" min="0" max="86399" step="1" value="37800">
+      </div>
+      <div class="sd-diag">
+        <div id="sunAnglesLbl">Alt 60.4° · Az 128° SE · Răsărit 05:31 · Apus 21:03</div>
+        <div id="sunFacadeLbl" style="margin-top:3px"><b>☀️ Soare direct:</b> Balcon &amp; Dormitor 1 (Sud-Est)</div>
+      </div>
+      <div class="traf-badge" id="trafficBadge">🚗 Trafic estimat: Bd. Pallady Moderat · Prevederii Liniștit</div>
+      <div class="sd-actions">
+        <button id="btnTraffic3d" class="on">🚗 Trafic 3D: ON</button>
+        <a id="btnGoogleTrafficDoll" href="https://www.google.com/maps/@44.410264,26.173594,16z/data=!5m1!1e1" target="_blank" rel="noopener">🚦 Trafic Live</a>
+        <button id="btnStreetViewDoll">🧍 Street View</button>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="highlights-wrap" id="highlightsWrap">
+    <div class="hl-head">
+      <button class="glass-pill mini-toggle" id="btnToggleHL">✨ Repere bloc ▲</button>
+    </div>
+    <div class="hl-stack" id="hlStack"></div>
+  </aside>
+  <div class="walk-pill right-dock" id="dollHint"><b>Machetă:</b> Rotire click-stânga · <b>WASD</b> / săgeți / click-dreapta · Zoom</div>
+</section>
+
+<!-- TAB 3: PLAN INTERACTIV (CADASTRU + HOTSPOTS) -->
+<section id="panePlan" class="view-layer">
+  <div class="plan-shell">
+    <aside class="plan-sidebar">
+      <div class="ps-selected" id="psSelected">
+        <h3><span id="psRoomName">1. Living</span> <span id="psRoomArea">17.7 m²</span></h3>
+        <div class="ps-thumbs" id="psThumbs"></div>
+        <button class="cta-primary" id="btnPlanEnter3d">🚶 Intră în camera 3D</button>
+      </div>
+      <div class="ps-table-wrap">
+        <table class="ps-table">
+          <thead><tr><th>#</th><th id="thRoom">Încăpere</th><th id="thArea">Suprafață</th><th></th></tr></thead>
+          <tbody id="planTableBody"></tbody>
+        </table>
+      </div>
+    </aside>
+    <div class="plan-stage">
+      <div class="plan-stage-tools">
+        <button class="glass-pill mini-toggle" id="btnPlanZoom">🔍 Zoom 1.2x</button>
+        <a class="glass-pill mini-toggle" style="text-decoration:none" href="./ozana_media/cadastru.jpg" target="_blank">↗️ Original</a>
+      </div>
+      <div class="plan-board" id="planBoard">
+        <img src="./ozana_media/cadastru.jpg" alt="Cadastru Apartament 3 Camere Ozana">
+      </div>
+      <div class="plan-hint-bar" id="planHintBar">Click pe orice bulină albastră pentru poze &amp; detalii · Dublu-click pentru salt în 3D</div>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 4: GALERIE (14) -->
+<section id="paneGallery" class="view-layer">
+  <div class="gal-cinema">
+    <div class="gal-top">
+      <div class="gal-filters" id="galFilters"></div>
+      <div class="gal-actions">
+        <span class="gal-count" id="galCount">1 / 14</span>
+        <button class="glass-pill action-pill" id="btnGalTo3d">🚶 Vezi camera în 3D</button>
+      </div>
+    </div>
+    <div class="gal-stage">
+      <button class="gal-arrow prev" id="galPrev" aria-label="Previous">◀</button>
+      <img id="galMainImg" alt="">
+      <button class="gal-arrow next" id="galNext" aria-label="Next">▶</button>
+    </div>
+    <div class="gal-meta">
+      <div class="gal-cap" id="galCap"></div>
+    </div>
+    <div class="gal-strip" id="galStrip"></div>
+  </div>
+</section>
+
+<!-- TAB 5: ZONA OZANA (LEAFLET MAP STYLE WATSI /area) -->
+<section id="paneArea" class="view-layer">
+  <div class="area-wrap">
+    <div id="areaMap"></div>
+
+    <aside class="area-sidebar">
+      <div class="as-head">
+        <h3 id="asTitle">În jurul proprietății · Ozana</h3>
+        <small id="asSub">Bl. PM25 · Bd. Theodor Pallady 22 / Piața Trapezului</small>
+        <div class="as-filters" id="asFilters"></div>
+      </div>
+      <div class="as-list" id="asList"></div>
+    </aside>
+
+    <div class="area-detail" id="areaDetail">
+      <div class="ad-top">
+        <span class="ad-badge" id="adBadge"></span>
+        <button class="ad-close" id="adClose">✕</button>
+      </div>
+      <h3 id="adTitle"></h3>
+      <div class="ad-addr" id="adAddr"></div>
+      <div class="ad-stats">
+        <div class="ad-stat"><small id="adLblDist">Distanță</small><b id="adDist"></b></div>
+        <div class="ad-stat"><small id="adLblWalk">Pe jos</small><b id="adWalk"></b></div>
+        <div class="ad-stat"><small id="adLblDrive">Cu mașina</small><b id="adDrive"></b></div>
+      </div>
+      <a class="ad-dir" id="adDir" target="_blank" rel="noopener">🧭 Direcții Google Maps</a>
+      <div class="ad-nearby">
+        <small id="adNbLbl">Și în apropiere:</small>
+        <div class="ad-nb-chips" id="adNbChips"></div>
+      </div>
+    </div>
+
+    <button class="map-switcher" id="btnMapLayer" title="Comută Satelit / Hartă">
+      <div class="ms-thumb vec" id="msThumb"></div>
+      <div class="ms-meta">
+        <b id="msLabel">Hartă Vector</b>
+        <span id="msSub">Comută fundalul</span>
+      </div>
+    </button>
+
+    <div class="map-tools-bar">
+      <button class="map-tool-btn" id="btnMapTraffic">🚦 Trafic (după oră)</button>
+      <a class="map-tool-btn" id="btnAreaGoogleTraffic" href="https://www.google.com/maps/@44.410264,26.173594,16z/data=!5m1!1e1" target="_blank" rel="noopener">🗺️ Trafic Live Google</a>
+      <button class="map-tool-btn" id="btnAreaSv">🧍 Street View</button>
+    </div>
+  </div>
+</section>
+
+<!-- STREET VIEW LAUNCHER MODAL -->
+<div class="modal-bg" id="svModal">
+  <div class="spec-card" style="width:min(640px,95vw)">
+    <div class="spec-head">
+      <div>
+        <h2 id="svTitle" style="margin:0 0 4px">🧍 Street View · Proximitate Ozana</h2>
+        <div id="svSub" style="font-size:12.5px;color:var(--muted)">Deschide panoramele reale Google Street View din imediata apropiere a blocului:</div>
+      </div>
+      <button class="glass-pill mini-toggle" id="btnSvClose">✕</button>
+    </div>
+    <div class="sv-grid" id="svGrid"></div>
+  </div>
+</div>
+
+<!-- SPEC SHEET MODAL -->
+<div class="modal-bg" id="specModal">
+  <div class="spec-card">
+    <div class="spec-head">
+      <div>
+        <h2 id="specTitle">Apartament 3 camere, etaj 2/4, bloc reabilitat termic – Ozana / 1 Decembrie 1918</h2>
+        <span class="spec-price">115.000 €</span>
+        <span style="margin-left:10px;font-size:12.5px;color:var(--muted)" id="specNote">Fără TVA · Comision 0% cumpărător · Rate de la 2.661,03 RON/lună</span>
+      </div>
+      <button class="glass-pill mini-toggle" id="btnSpecClose">✕</button>
+    </div>
+    <div class="spec-grid">
+      <div class="spec-box"><small id="sgU">Suprafață utilă</small><b>59.6 m²</b></div>
+      <div class="spec-box"><small id="sgT">Suprafață totală</small><b>63.1 m²</b></div>
+      <div class="spec-box"><small id="sgF">Regim / Etaj</small><b id="sgFv">Etaj 2 / 4 (P+4E)</b></div>
+      <div class="spec-box"><small id="sgL">Compartimentare</small><b id="sgLv">Semidecomandat · 3 cam</b></div>
+    </div>
+    <div class="spec-chips" id="specChips"></div>
+    <div class="spec-desc" id="specDesc"></div>
+    <div class="spec-foot">
+      <button class="cta-primary" style="width:auto;padding:10px 16px" id="btnSpecWalk">🚶 Intră în Turul 3D</button>
+      <a class="glass-pill action-pill" href="https://www.sudrezidential.ro/vanzare-apartamente/sector-3/apartament-cu-3-camere-etaj-2-4-bloc-reabilitat-termic-zona-1-decembrie-1918-sector-3/" target="_blank" rel="noopener" id="specSrcLink">🔗 Anunț original SudRezidential</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var lang = 'ro';
+  var currentTab = 'freeroam';
+  var selectedRoomId = 'r1';
+  var galFilter = 'all';
+  var galFiltered = [];
+  var galIndex = 0;
+  var sunDay = 172;
+  var sunSec = 10 * 3600 + 30 * 60;
+  var traffic3dOn = true;
+  var sunPlayTimer = null;
+  var areaTrafficOn = false;
+  var areaTrafficGroup = null;
+  var walkFov = 84;
+
+  var ROOMS = [
+    { id: 'r1', labelKey: 'LIVING 17.7 MP', nr: '1', nameRo: '1. Living', nameEn: '1. Living Room', shortRo: 'Living', shortEn: 'Living', area: 17.7, x: 5.05, y: 7.10, yaw: 18, pitch: -4, hs: [60.5, 14.5], photos: [1, 2] },
+    { id: 'r2', labelKey: 'DORMITOR 2 9.7 MP', nr: '2', nameRo: '2. Dormitor Birou', nameEn: '2. Bedroom / Office', shortRo: 'Dormitor 2', shortEn: 'Bedroom 2', area: 9.7, x: 8.25, y: 8.45, yaw: -25, pitch: -5, hs: [79.5, 11.5], photos: [6, 7] },
+    { id: 'r3', labelKey: 'DORMITOR 1 11.9 MP', nr: '3', nameRo: '3. Dormitor Matrimonial', nameEn: '3. Master Bedroom', shortRo: 'Dormitor 1', shortEn: 'Bedroom 1', area: 11.9, x: 7.95, y: 4.75, yaw: -140, pitch: -6, hs: [81.5, 45.0], photos: [8, 9, 10] },
+    { id: 'r4', labelKey: 'BUCATARIE 6.7 MP', nr: '4', nameRo: '4. Bucătărie separată', nameEn: '4. Separate Kitchen', shortRo: 'Bucătărie', shortEn: 'Kitchen', area: 6.7, x: 1.28, y: 8.25, yaw: 12, pitch: -5, hs: [38.0, 13.0], photos: [3, 4] },
+    { id: 'r5', labelKey: 'CAMARA 1.5 MP', nr: '5', nameRo: '5. Cămară', nameEn: '5. Pantry', shortRo: 'Cămară', shortEn: 'Pantry', area: 1.5, x: 2.87, y: 9.75, yaw: 90, pitch: -4, hs: [48.5, 9.0], photos: [4] },
+    { id: 'r6', labelKey: 'DEBARA 1.0 MP', nr: '6', nameRo: '6. Debara', nameEn: '6. Storage Closet', shortRo: 'Debara', shortEn: 'Storage', area: 1.0, x: 2.87, y: 8.35, yaw: 180, pitch: -4, hs: [48.5, 19.5], photos: [5] },
+    { id: 'r7', labelKey: 'VESTIBUL 5.6 MP', nr: '7', nameRo: '7. Vestibul Intrare', nameEn: '7. Entry Hall', shortRo: 'Vestibul', shortEn: 'Entry', area: 5.6, x: 1.20, y: 6.72, yaw: -110, pitch: -4, hs: [42.5, 27.5], photos: [5] },
+    { id: 'r8', labelKey: 'SAS 2.6 MP', nr: '8', nameRo: '8. Sas / Hol', nameEn: '8. Inner Hallway', shortRo: 'Sas', shortEn: 'Hall', area: 2.6, x: 7.65, y: 6.80, yaw: -130, pitch: -8, hs: [74.5, 26.5], photos: [11] },
+    { id: 'r9', labelKey: 'BAIE 2.9 MP', nr: '9', nameRo: '9. Baie', nameEn: '9. Bathroom', shortRo: 'Baie', shortEn: 'Bath', area: 2.9, x: 8.95, y: 6.92, yaw: -115, pitch: -8, hs: [84.5, 27.0], photos: [12, 13] },
+    { id: 'r10', labelKey: 'BALCON 3.5 MP', nr: '10', nameRo: '10. Balcon Închis', nameEn: '10. Enclosed Balcony', shortRo: 'Balcon', shortEn: 'Balcony', area: 3.5, x: 8.20, y: 0.84, yaw: -90, pitch: -4, hs: [81.5, 58.0], photos: [14] }
+  ];
+
+  var PHOTOS = [
+    { idx: 1, roomId: 'r1', src: './ozana_media/photo_01.jpg', roomRo: 'Living (17.7 m²)', roomEn: 'Living Room (17.7 m²)', capRo: 'Canapea verde-mentă, măsuță sticlă cromată, vitrină și aer condiționat', capEn: 'Mint sofa, chrome glass table, cabinet & AC unit' },
+    { idx: 2, roomId: 'r1', src: './ozana_media/photo_02.jpg', roomRo: 'Living (17.7 m²)', roomEn: 'Living Room (17.7 m²)', capRo: 'Bibliotecă retro 3 corpuri și ușă cu geam mat spre holul secundar', capEn: 'Three-unit retro bookcase and frosted door to hallway' },
+    { idx: 3, roomId: 'r4', src: './ozana_media/photo_03.jpg', roomRo: 'Bucătărie (6.7 m²)', roomEn: 'Kitchen (6.7 m²)', capRo: 'Bucătărie separată — faianță albă, gresie teracotă, chiuvetă și aragaz', capEn: 'Separate kitchen — white tiles, terracotta floor, sink & stove' },
+    { idx: 4, roomId: 'r4', src: './ozana_media/photo_04.jpg', roomRo: 'Bucătărie (6.7 m²)', roomEn: 'Kitchen (6.7 m²)', capRo: 'Frigider Arctic, masă cu scaune roșii și acces spre cămară (1.5 m²)', capEn: 'Fridge, dining table and pantry access (1.5 m²)' },
+    { idx: 5, roomId: 'r7', src: './ozana_media/photo_05.jpg', roomRo: 'Vestibul (5.6 m²)', roomEn: 'Entry Hall (5.6 m²)', capRo: 'Vestibul intrare — gresie teracotă, comodă fag și oglindă fier forjat', capEn: 'Entryway — terracotta floor, beech sideboard & mirror' },
+    { idx: 6, roomId: 'r2', src: './ozana_media/photo_06.jpg', roomRo: 'Dormitor 2 (9.7 m²)', roomEn: 'Bedroom 2 (9.7 m²)', capRo: 'Dormitor secundar / birou — dulap crem cu mânere negre', capEn: 'Secondary bedroom / office — cream wardrobe' },
+    { idx: 7, roomId: 'r2', src: './ozana_media/photo_07.jpg', roomRo: 'Dormitor 2 (9.7 m²)', roomEn: 'Bedroom 2 (9.7 m²)', capRo: 'Cadru pat, fotoliu și fereastră termopan cu draperie muștar', capEn: 'Bed frame, armchair & PVC window with mustard drapes' },
+    { idx: 8, roomId: 'r3', src: './ozana_media/photo_08.jpg', roomRo: 'Dormitor 1 (11.9 m²)', roomEn: 'Master Bedroom (11.9 m²)', capRo: 'Dormitor matrimonial cu acces direct către balconul închis', capEn: 'Master bedroom opening to the enclosed balcony' },
+    { idx: 9, roomId: 'r3', src: './ozana_media/photo_09.jpg', roomRo: 'Dormitor 1 (11.9 m²)', roomEn: 'Master Bedroom (11.9 m²)', capRo: 'Șifonier 3 uși negru/stejar și măsuță ovală', capEn: '3-door black & oak wardrobe and oval side table' },
+    { idx: 10, roomId: 'r3', src: './ozana_media/photo_10.jpg', roomRo: 'Dormitor 1 (11.9 m²)', roomEn: 'Master Bedroom (11.9 m²)', capRo: 'Pat dublu cu noptiere stejar și zonă luminoasă spre est', capEn: 'Double bed with oak nightstands' },
+    { idx: 11, roomId: 'r8', src: './ozana_media/photo_11.jpg', roomRo: 'Sas (2.6 m²)', roomEn: 'Inner Hall (2.6 m²)', capRo: 'Hol interior distribuție către baie și cele două dormitoare', capEn: 'Distribution hallway linking bathroom and bedrooms' },
+    { idx: 12, roomId: 'r9', src: './ozana_media/photo_12.jpg', roomRo: 'Baie (2.9 m²)', roomEn: 'Bathroom (2.9 m²)', capRo: 'Cadă zidită, lavoar pe picior și finisaje ceramice', capEn: 'Built-in bathtub, pedestal sink & ceramic tiles' },
+    { idx: 13, roomId: 'r9', src: './ozana_media/photo_13.jpg', roomRo: 'Baie (2.9 m²)', roomEn: 'Bathroom (2.9 m²)', capRo: 'Vedere din holul sas către baie', capEn: 'View from inner hallway into bathroom' },
+    { idx: 14, roomId: 'r10', src: './ozana_media/photo_14.jpg', roomRo: 'Balcon (3.5 m²)', roomEn: 'Balcony (3.5 m²)', capRo: 'Balcon zidit și închis PVC — spațiu suplimentar izolat termic', capEn: 'Brick-walled enclosed PVC balcony' }
+  ];
+
+  var HIGHLIGHTS = [
+    { numRo: '01 · POZIȚIONARE', numEn: '01 · FLOOR & BLOCK', titleRo: 'Etaj 2 din 4 · Bloc P+4E', titleEn: '2nd Floor of 4 · P+4E Block', descRo: 'Imobil reabilitat termic (anvelopat), poziție de etaj intermediar foarte căutată.', descEn: 'Thermally insulated 4-story building on a desirable mid-level 2nd floor.', action: null },
+    { numRo: '02 · SUPRAFAȚĂ', numEn: '02 · FLOOR AREA', titleRo: '63.1 m² totali (59.6 utili + 3.5 balcon)', titleEn: '63.1 m² total (59.6 net + 3.5 balcony)', descRo: 'Compartimentare semidecomandată eficientă + balcon zidit închis cu PVC.', descEn: 'Efficient 3-room layout plus brick-enclosed thermal PVC balcony.', action: 'r10' },
+    { numRo: '03 · FUNCȚIONALITATE', numEn: '03 · STORAGE', titleRo: 'Bucătărie separată + Cămară & Debara', titleEn: 'Separate Kitchen + Pantry & Storage', descRo: 'Bucătărie de 6.7 m² plus 2.5 m² depozitare dedicată (cămară 1.5 + debara 1.0).', descEn: 'Dedicated 6.7 m² kitchen plus 2.5 m² extra storage (pantry + closet).', action: 'r4' },
+    { numRo: '04 · PROXIMITATE', numEn: '04 · PROXIMITY', titleRo: 'Metrou 1 Decembrie 1918 la ~4 min', titleEn: '1 Decembrie Metro ~4 min walk', descRo: 'Acces imediat M3, Piața Trapezului, Școala nr. 20 și Auchan Titan.', descEn: 'Quick access to M3 Metro, Trapezului Market, School #20 & Auchan Titan.', action: 'area:metro1dec' }
+  ];
+
+  var HOME_POS = [44.410264, 26.173594];
+  var POIS = [
+    { id: 'metro1dec', cat: 'transport', ico: '🚇', nameRo: 'Metrou 1 Decembrie 1918 (M3)', nameEn: '1 Decembrie 1918 Metro (M3)', addr: 'Bd. 1 Decembrie 1918 · Magistrala M3', lat: 44.41056, lon: 26.17444 },
+    { id: 'stb', cat: 'transport', ico: '🚋', nameRo: 'Stații STB 1 Decembrie / Trapezului', nameEn: 'STB Tram & Bus Stops', addr: 'Tramvai 19, 27, 40 & linii STB Pallady', lat: 44.41095, lon: 26.17360 },
+    { id: 'trapez', cat: 'shopping', ico: '🧺', nameRo: 'Piața Trapezului', nameEn: 'Trapezului Market', addr: 'Str. Trapezului nr. 1, Sector 3', lat: 44.41037, lon: 26.17287 },
+    { id: 'nenitescu', cat: 'schools', ico: '🎓', nameRo: 'Colegiul Tehnic „C. D. Nenițescu”', nameEn: 'C. D. Nenițescu Technical College', addr: 'Bd. Theodor Pallady nr. 26', lat: 44.40947, lon: 26.17586 },
+    { id: 'sc20', cat: 'schools', ico: '🏫', nameRo: 'Școala Gimnazială nr. 20', nameEn: 'Middle School No. 20', addr: 'Str. Prevederii nr. 19, Sector 3', lat: 44.40812, lon: 26.17485 },
+    { id: 'ozanast', cat: 'transport', ico: '🛣️', nameRo: 'Strada Ozana · Cartier Ozana', nameEn: 'Ozana Street · Ozana District', addr: 'Arteră rezidențială spre Bd. Pallady & A2', lat: 44.41104, lon: 26.17739 },
+    { id: 'grigorescu', cat: 'transport', ico: '🚇', nameRo: 'Metrou Nicolae Grigorescu (M1+M3)', nameEn: 'Nicolae Grigorescu Metro (M1+M3)', addr: 'Intersecția Bd. N. Grigorescu / Th. Pallady', lat: 44.41340, lon: 26.16070 },
+    { id: 'auchan', cat: 'shopping', ico: '🛒', nameRo: 'Auchan Titan & Iris Titan', nameEn: 'Auchan Titan & Iris Mall', addr: 'Bd. 1 Decembrie 1918 nr. 33A', lat: 44.42043, lon: 26.17972 },
+    { id: 'policlinica', cat: 'health', ico: '🏥', nameRo: 'Policlinica Titan', nameEn: 'Titan Polyclinic', addr: 'Str. Prisaca Dornei / Bd. N. Grigorescu 41', lat: 44.42061, lon: 26.16515 },
+    { id: 'teilor', cat: 'parks', ico: '🌳', nameRo: 'Parcul Teilor', nameEn: 'Teilor Park', addr: 'Zona Gura Făgetului · Sector 3', lat: 44.41924, lon: 26.18864 },
+    { id: 'ior', cat: 'parks', ico: '🌿', nameRo: 'Parcul IOR (Alexandru Ioan Cuza)', nameEn: 'IOR / Al. I. Cuza Park', addr: 'Lacul Titan, Sector 3', lat: 44.42041, lon: 26.15272 },
+    { id: 'parklake', cat: 'shopping', ico: '🛍️', nameRo: 'ParkLake Shopping Center', nameEn: 'ParkLake Shopping Center', addr: 'Str. Liviu Rebreanu nr. 4', lat: 44.42067, lon: 26.14963 }
+  ];
+
+  var CAT_LABELS = {
+    all: { ro: 'Toate', en: 'All' },
+    transport: { ro: 'Metrou & STB', en: 'Transit' },
+    schools: { ro: 'Școli', en: 'Schools' },
+    shopping: { ro: 'Cumpărături', en: 'Shopping' },
+    parks: { ro: 'Parcuri', en: 'Parks' },
+    health: { ro: 'Sănătate', en: 'Health' }
+  };
+
+  function haversineM(lat1, lon1, lat2, lon2) {
+    var R = 6371000, r = Math.PI / 180;
+    var dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  POIS.forEach(function (p) {
+    p.distM = Math.round(haversineM(HOME_POS[0], HOME_POS[1], p.lat, p.lon));
+    p.distFmt = p.distM < 1000 ? (p.distM + ' m') : ((p.distM / 1000).toFixed(1) + ' km');
+    p.walkMin = Math.max(1, Math.round(p.distM / 78));
+    p.driveMin = Math.max(2, Math.round(p.distM / 450) + 1);
+  });
+  POIS.sort(function (a, b) { return a.distM - b.distM; });
+
+  var v3d = document.getElementById('v3d');
+  function postTo3d(msg) { if (v3d.contentWindow) v3d.contentWindow.postMessage(msg, '*'); }
+  function rName(r) { return lang === 'en' ? r.nameEn : r.nameRo; }
+  function rShort(r) { return lang === 'en' ? r.shortEn : r.shortRo; }
+  function pCap(p) { return lang === 'en' ? p.capEn : p.capRo; }
+  function pRoom(p) { return lang === 'en' ? p.roomEn : p.roomRo; }
+
+  function setTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('#mainNav button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.tab === tab);
+    });
+    var is3d = (tab === 'freeroam' || tab === 'dollhouse');
+    v3d.classList.toggle('vis', is3d);
+    document.getElementById('paneFreeroam').classList.toggle('active', tab === 'freeroam');
+    document.getElementById('paneDollhouse').classList.toggle('active', tab === 'dollhouse');
+    document.getElementById('panePlan').classList.toggle('active', tab === 'plan');
+    document.getElementById('paneGallery').classList.toggle('active', tab === 'gallery');
+    document.getElementById('paneArea').classList.toggle('active', tab === 'area');
+
+    if (tab === 'freeroam') {
+      postTo3d({ type: 'ozana_mode', mode: 'walk' });
+      postTo3d({ type: 'ozana_fov', fov: walkFov });
+      setTimeout(function () { try { v3d.contentWindow.focus(); } catch (_) {} }, 60);
+    } else if (tab === 'dollhouse') {
+      postTo3d({ type: 'ozana_mode', mode: 'top' });
+      postTo3d({ type: 'ozana_sun', dayOfYear: sunDay, secondsOfDay: sunSec });
+      postTo3d({ type: 'ozana_traffic', visible: traffic3dOn });
+      setTimeout(function () { try { v3d.contentWindow.focus(); } catch (_) {} }, 60);
+    } else if (tab === 'area') {
+      initAreaMap();
+      setTimeout(function () { if (areaMap) areaMap.invalidateSize(); }, 70);
+    }
+  }
+
+  function teleportRoom(rm) {
+    selectedRoomId = rm.id;
+    renderRoomState();
+    setTab('freeroam');
+    postTo3d({ type: 'ozana_teleport', x: rm.x, y: rm.y, lv: 0, yaw: rm.yaw, pitch: rm.pitch, walk: true });
+    setTimeout(function () { try { v3d.contentWindow.focus(); } catch (_) {} }, 60);
+  }
+
+  function openPhotoInGallery(photoIdx) {
+    galFilter = 'all';
+    renderGallery();
+    var pos = galFiltered.findIndex(function (p) { return p.idx === photoIdx; });
+    if (pos >= 0) galIndex = pos;
+    renderGalleryMain();
+    setTab('gallery');
+  }
+
+  // ---- Room Pills, Drawer & Plan Interactiv sync
+  function buildQuickPills() {
+    var wrap = document.getElementById('roomPills');
+    wrap.innerHTML = '';
+    ['r7', 'r1', 'r4', 'r3', 'r2', 'r9', 'r10'].forEach(function (rid) {
+      var rm = ROOMS.find(function (r) { return r.id === rid; });
+      var b = document.createElement('button');
+      b.dataset.rid = rm.id;
+      b.textContent = rShort(rm) + ' (' + rm.area + ')';
+      b.onclick = function () { teleportRoom(rm); };
+      wrap.appendChild(b);
+    });
+  }
+
+  function buildPlanHotspotsAndTable() {
+    var board = document.getElementById('planBoard');
+    board.querySelectorAll('.hotspot').forEach(function (h) { h.remove(); });
+    ROOMS.forEach(function (rm) {
+      var hs = document.createElement('button');
+      hs.className = 'hotspot';
+      hs.dataset.rid = rm.id;
+      hs.style.left = rm.hs[0] + '%';
+      hs.style.top = rm.hs[1] + '%';
+      hs.innerHTML = '<span class="hs-tip">' + rName(rm) + ' · ' + rm.area + ' m²</span>';
+      hs.onclick = function () { selectedRoomId = rm.id; renderRoomState(); };
+      hs.ondblclick = function () { teleportRoom(rm); };
+      board.appendChild(hs);
+    });
+
+    var tb = document.getElementById('planTableBody');
+    tb.innerHTML = ROOMS.map(function (r) {
+      return '<tr data-rid="' + r.id + '"><td>' + r.nr + '</td><td>' + rName(r).replace(/^\d+\.\s*/, '') + '</td><td><b>' + r.area + ' mp</b></td><td style="text-align:right;color:var(--accent)">🚶</td></tr>';
+    }).join('') +
+      '<tr class="tot"><td colspan="2">' + (lang === 'en' ? 'Net Usable Area' : 'Suprafață Utilă') + '</td><td colspan="2">59.6 m²</td></tr>' +
+      '<tr class="tot"><td colspan="2">' + (lang === 'en' ? 'Balcony (#10)' : 'Balcon (nr. 10)') + '</td><td colspan="2">3.5 m²</td></tr>' +
+      '<tr class="tot"><td colspan="2">' + (lang === 'en' ? 'Total Area' : 'Suprafață Totală') + '</td><td colspan="2">63.1 m²</td></tr>';
+
+    tb.querySelectorAll('tr[data-rid]').forEach(function (tr) {
+      tr.onclick = function (ev) {
+        var rm = ROOMS.find(function (r) { return r.id === tr.dataset.rid; });
+        if (!rm) return;
+        if (ev.target.textContent === '🚶') { teleportRoom(rm); }
+        else { selectedRoomId = rm.id; renderRoomState(); }
+      };
+    });
+  }
+
+  function renderRoomState() {
+    var rm = ROOMS.find(function (r) { return r.id === selectedRoomId; }) || ROOMS[0];
+    document.getElementById('dlTitle').textContent = rName(rm);
+    document.getElementById('dlArea').textContent = rm.area + ' m²';
+    document.querySelectorAll('#roomPills button').forEach(function (b) { b.classList.toggle('cur', b.dataset.rid === rm.id); });
+
+    var dlTh = document.getElementById('dlThumbs');
+    dlTh.innerHTML = '';
+    var psTh = document.getElementById('psThumbs');
+    psTh.innerHTML = '';
+    (rm.photos || []).forEach(function (idx) {
+      var ph = PHOTOS.find(function (p) { return p.idx === idx; });
+      if (!ph) return;
+      [dlTh, psTh].forEach(function (box) {
+        var im = document.createElement('img');
+        im.src = ph.src;
+        im.alt = pCap(ph);
+        im.onclick = function () { openPhotoInGallery(ph.idx); };
+        box.appendChild(im);
+      });
+    });
+
+    document.getElementById('psRoomName').textContent = rName(rm);
+    document.getElementById('psRoomArea').textContent = rm.area + ' m²';
+    document.querySelectorAll('.hotspot').forEach(function (h) { h.classList.toggle('active', h.dataset.rid === rm.id); });
+    document.querySelectorAll('#planTableBody tr[data-rid]').forEach(function (tr) { tr.classList.toggle('active', tr.dataset.rid === rm.id); });
+  }
+
+  document.getElementById('btnPlanEnter3d').onclick = function () {
+    var rm = ROOMS.find(function (r) { return r.id === selectedRoomId; }) || ROOMS[0];
+    teleportRoom(rm);
+  };
+  document.getElementById('btnPlanZoom').onclick = function () {
+    var b = document.getElementById('planBoard');
+    b.classList.toggle('zoomed');
+    this.textContent = b.classList.contains('zoomed') ? '🔍 Fit' : '🔍 Zoom 1.2x';
+  };
+  document.getElementById('btnToggleDrawer').onclick = function () {
+    var d = document.getElementById('roomDrawer');
+    d.classList.toggle('collapsed');
+    this.textContent = d.classList.contains('collapsed') ? (lang === 'en' ? 'Rooms ▶' : 'Camere ▶') : '◀';
+  };
+
+  // ---- Tab 2 Highlights
+  function renderHighlights() {
+    var stack = document.getElementById('hlStack');
+    stack.innerHTML = '';
+    HIGHLIGHTS.forEach(function (h) {
+      var el = document.createElement('div');
+      el.className = 'hl-card' + (h.action ? ' clickable' : '');
+      var hint = h.action ? (h.action.indexOf('area:') === 0 ? (lang === 'en' ? 'Map ↗' : 'Hartă ↗') : (lang === 'en' ? 'View 3D →' : 'Vezi 3D →')) : '';
+      el.innerHTML = '<div class="hl-top"><span class="hl-num">' + (lang === 'en' ? h.numEn : h.numRo) + '</span>' + (hint ? '<span class="hl-arrow">' + hint + '</span>' : '') + '</div><h4>' + (lang === 'en' ? h.titleEn : h.titleRo) + '</h4><p>' + (lang === 'en' ? h.descEn : h.descRo) + '</p>';
+      if (h.action) {
+        el.onclick = function () {
+          if (h.action.indexOf('area:') === 0) {
+            var pid = h.action.slice(5);
+            setTab('area');
+            setTimeout(function () { selectPoi(pid); }, 180);
+          } else {
+            var rm = ROOMS.find(function (r) { return r.id === h.action; });
+            if (rm) teleportRoom(rm);
+          }
+        };
+      }
+      stack.appendChild(el);
+    });
+  }
+  document.getElementById('btnToggleHL').onclick = function () {
+    var w = document.getElementById('highlightsWrap');
+    w.classList.toggle('collapsed');
+    this.textContent = w.classList.contains('collapsed') ? (lang === 'en' ? '✨ Highlights ▼' : '✨ Repere bloc ▼') : (lang === 'en' ? '✨ Highlights ▲' : '✨ Repere bloc ▲');
+  };
+
+  // ---- Tab 4 Gallery Cinema
+  function renderGallery() {
+    var filters = [
+      { k: 'all', ro: 'Toate (14)', en: 'All (14)' },
+      { k: 'r1', ro: 'Living (2)', en: 'Living (2)' },
+      { k: 'r4', ro: 'Bucătărie (2)', en: 'Kitchen (2)' },
+      { k: 'r3', ro: 'Dormitor 1 (3)', en: 'Bedroom 1 (3)' },
+      { k: 'r2', ro: 'Dormitor 2 (2)', en: 'Bedroom 2 (2)' },
+      { k: 'r9', ro: 'Baie (2)', en: 'Bath (2)' },
+      { k: 'r7', ro: 'Hol & Balcon (3)', en: 'Hall & Balcony (3)' }
+    ];
+    galFiltered = PHOTOS.filter(function (p) {
+      if (galFilter === 'all') return true;
+      if (galFilter === 'r7') return p.roomId === 'r7' || p.roomId === 'r8' || p.roomId === 'r10';
+      return p.roomId === galFilter;
+    });
+    if (galIndex >= galFiltered.length) galIndex = 0;
+
+    var fBox = document.getElementById('galFilters');
+    fBox.innerHTML = '';
+    filters.forEach(function (f) {
+      var b = document.createElement('button');
+      b.textContent = lang === 'en' ? f.en : f.ro;
+      b.className = (galFilter === f.k) ? 'active' : '';
+      b.onclick = function () { galFilter = f.k; galIndex = 0; renderGallery(); };
+      fBox.appendChild(b);
+    });
+
+    var strip = document.getElementById('galStrip');
+    strip.innerHTML = '';
+    galFiltered.forEach(function (p, i) {
+      var im = document.createElement('img');
+      im.src = p.src;
+      im.alt = pCap(p);
+      im.onclick = function () { galIndex = i; renderGalleryMain(); };
+      strip.appendChild(im);
+    });
+    renderGalleryMain();
+  }
+
+  function renderGalleryMain() {
+    if (!galFiltered.length) return;
+    var p = galFiltered[galIndex];
+    document.getElementById('galMainImg').src = p.src;
+    document.getElementById('galCap').innerHTML = '<b>#' + p.idx + ' · ' + pRoom(p) + '</b> — ' + pCap(p);
+    document.getElementById('galCount').textContent = (galIndex + 1) + ' / ' + galFiltered.length;
+    Array.from(document.getElementById('galStrip').children).forEach(function (im, i) {
+      im.classList.toggle('active', i === galIndex);
+    });
+  }
+  document.getElementById('galPrev').onclick = function () { galIndex = (galIndex - 1 + galFiltered.length) % galFiltered.length; renderGalleryMain(); };
+  document.getElementById('galNext').onclick = function () { galIndex = (galIndex + 1) % galFiltered.length; renderGalleryMain(); };
+  document.getElementById('btnGalTo3d').onclick = function () {
+    var p = galFiltered[galIndex];
+    var rm = ROOMS.find(function (r) { return r.id === (p && p.roomId); });
+    if (rm) teleportRoom(rm);
+  };
+
+  // ---- Tab 5 Zona Ozana Leaflet Map (Watsi /area)
+  var areaMap = null, areaInited = false, isSatellite = true;
+  var satLayer, satLabels, vecLayer, poiLine = null;
+  var poiMarkers = {};
+  var areaCat = 'all', activePoiId = null;
+
+  function initAreaMap() {
+    if (areaInited || typeof L === 'undefined') return;
+    areaInited = true;
+
+    areaMap = L.map('areaMap', { zoomControl: false, attributionControl: true }).setView(HOME_POS, 15);
+    L.control.zoom({ position: 'bottomright' }).addTo(areaMap);
+
+    satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: 'Esri World Imagery'
+    });
+    satLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: 'Esri'
+    });
+    vecLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: 'Esri Street Map'
+    });
+    satLayer.addTo(areaMap);
+    satLabels.addTo(areaMap);
+
+    // Property dashed walking rings (350m micro-zone + 1km pedestrian radius)
+    L.circle(HOME_POS, { radius: 350, color: '#ffb703', weight: 2, dashArray: '6 6', fillColor: '#ffb703', fillOpacity: 0.09 }).addTo(areaMap);
+    L.circle(HOME_POS, { radius: 1000, color: '#ffffff', weight: 1.5, dashArray: '5 7', fill: false, opacity: 0.65 }).addTo(areaMap);
+
+    var homeIcon = L.divIcon({ className: 'leaflet-div-icon', html: '<div class="pin-home">★ Ozana · Bl. PM25 · 63.1 m² (Etaj 2)</div>', iconSize: [0, 0] });
+    L.marker(HOME_POS, { icon: homeIcon, zIndexOffset: 900 }).addTo(areaMap);
+
+    renderAreaList();
+    renderPoiMarkers();
+  }
+
+  function poiTitle(p) { return lang === 'en' ? p.nameEn : p.nameRo; }
+  function renderAreaList() {
+    var fBox = document.getElementById('asFilters');
+    fBox.innerHTML = '';
+    Object.keys(CAT_LABELS).forEach(function (k) {
+      var b = document.createElement('button');
+      b.textContent = CAT_LABELS[k][lang];
+      b.className = (areaCat === k) ? 'active' : '';
+      b.onclick = function () { areaCat = k; renderAreaList(); renderPoiMarkers(); };
+      fBox.appendChild(b);
+    });
+
+    var list = document.getElementById('asList');
+    list.innerHTML = '';
+    POIS.filter(function (p) { return areaCat === 'all' || p.cat === areaCat; }).forEach(function (p) {
+      var row = document.createElement('div');
+      row.className = 'poi-row' + (activePoiId === p.id ? ' active' : '');
+      row.innerHTML = '<div class="poi-row-l"><div class="poi-ico">' + p.ico + '</div><div style="min-width:0"><div class="poi-name">' + poiTitle(p) + '</div><div class="poi-cat">' + CAT_LABELS[p.cat][lang] + '</div></div></div><div class="poi-dist">' + p.distFmt + '</div>';
+      row.onclick = function () { selectPoi(p.id); };
+      list.appendChild(row);
+    });
+  }
+
+  function renderPoiMarkers() {
+    if (!areaMap) return;
+    Object.keys(poiMarkers).forEach(function (id) { areaMap.removeLayer(poiMarkers[id]); });
+    poiMarkers = {};
+    POIS.filter(function (p) { return areaCat === 'all' || p.cat === areaCat; }).forEach(function (p) {
+      var isAct = (p.id === activePoiId);
+      var html = isAct
+        ? '<div class="pin-poi-active"><span>' + p.ico + '</span><span>' + poiTitle(p) + ' · ' + p.distFmt + '</span></div>'
+        : '<div class="pin-poi" title="' + poiTitle(p) + '">' + p.ico + '</div>';
+      var icon = L.divIcon({ className: 'leaflet-div-icon', html: html, iconSize: [0, 0] });
+      var mk = L.marker([p.lat, p.lon], { icon: icon, zIndexOffset: isAct ? 1000 : 200 }).addTo(areaMap);
+      mk.on('click', function () { selectPoi(p.id); });
+      poiMarkers[p.id] = mk;
+    });
+  }
+
+  function selectPoi(id) {
+    var p = POIS.find(function (x) { return x.id === id; });
+    if (!p) return;
+    activePoiId = p.id;
+    renderAreaList();
+    renderPoiMarkers();
+
+    if (areaMap) {
+      areaMap.flyTo([p.lat, p.lon], 16, { duration: 0.7 });
+      if (poiLine) areaMap.removeLayer(poiLine);
+      poiLine = L.polyline([HOME_POS, [p.lat, p.lon]], { color: '#ffb703', weight: 2.5, dashArray: '6 6' }).addTo(areaMap);
+    }
+
+    document.getElementById('adBadge').textContent = p.ico + ' ' + CAT_LABELS[p.cat][lang];
+    document.getElementById('adTitle').textContent = poiTitle(p);
+    document.getElementById('adAddr').textContent = p.addr;
+    document.getElementById('adDist').textContent = p.distFmt;
+    document.getElementById('adWalk').textContent = '~' + p.walkMin + ' min';
+    document.getElementById('adDrive').textContent = '~' + p.driveMin + ' min';
+    document.getElementById('adDir').href = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
+
+    var nbBox = document.getElementById('adNbChips');
+    nbBox.innerHTML = '';
+    POIS.filter(function (x) { return x.id !== p.id; }).slice(0, 4).forEach(function (nb) {
+      var b = document.createElement('button');
+      b.textContent = nb.ico + ' ' + poiTitle(nb).split('(')[0].trim();
+      b.onclick = function () { selectPoi(nb.id); };
+      nbBox.appendChild(b);
+    });
+    document.getElementById('areaDetail').classList.add('open');
+  }
+
+  document.getElementById('adClose').onclick = function () {
+    activePoiId = null;
+    document.getElementById('areaDetail').classList.remove('open');
+    if (poiLine && areaMap) { areaMap.removeLayer(poiLine); poiLine = null; }
+    renderAreaList();
+    renderPoiMarkers();
+  };
+
+  document.getElementById('btnMapLayer').onclick = function () {
+    if (!areaMap) return;
+    isSatellite = !isSatellite;
+    if (isSatellite) {
+      areaMap.removeLayer(vecLayer);
+      satLayer.addTo(areaMap);
+      satLabels.addTo(areaMap);
+    } else {
+      areaMap.removeLayer(satLayer);
+      areaMap.removeLayer(satLabels);
+      vecLayer.addTo(areaMap);
+    }
+    syncMapSwitcherUI();
+  };
+
+  function syncMapSwitcherUI() {
+    var th = document.getElementById('msThumb');
+    th.className = 'ms-thumb ' + (isSatellite ? 'vec' : 'sat');
+    document.getElementById('msLabel').textContent = isSatellite ? (lang === 'en' ? 'Vector Map' : 'Hartă Vector') : (lang === 'en' ? 'Satellite' : 'Vedere Satelit');
+    document.getElementById('msSub').textContent = lang === 'en' ? 'Switch basemap' : 'Comută fundalul';
+  }
+
+  // ---- Spec Modal + Language Sync
+  var specModal = document.getElementById('specModal');
+  function openSpec() { specModal.classList.add('open'); }
+  function closeSpec() { specModal.classList.remove('open'); }
+  document.getElementById('brandPill').onclick = openSpec;
+  document.getElementById('btnSpec').onclick = openSpec;
+  document.getElementById('btnSpecClose').onclick = closeSpec;
+  specModal.onclick = function (e) { if (e.target === specModal) closeSpec(); };
+  document.getElementById('btnSpecWalk').onclick = function () { closeSpec(); setTab('freeroam'); };
+
+  function syncLang() {
+    document.getElementById('btnLang').textContent = lang.toUpperCase();
+    document.getElementById('brandTitle').textContent = lang === 'en' ? 'Ozana · 3-Room Apt' : 'Ozana · 3 Camere';
+    document.querySelectorAll('#mainNav button').forEach(function (b) { b.textContent = b.dataset[lang]; });
+    document.getElementById('btnSpec').textContent = document.getElementById('btnSpec').dataset[lang];
+    document.getElementById('lensLbl').textContent = lang === 'en' ? '📷 Lens:' : '📷 Obiectiv:';
+    document.getElementById('dlSub').textContent = lang === 'en' ? 'Real photos of current room (click for gallery):' : 'Poze reale din cameră (click pentru galerie):';
+    document.getElementById('walkHint').innerHTML = lang === 'en'
+      ? '<b>Free Roam:</b> Drag mouse · <b>WASD</b> / arrows · <b>Shift</b> sprint · <b>Measure / Finishes</b> below'
+      : '<b>Free Roam:</b> Trage mouse-ul · <b>WASD</b> / săgeți · <b>Shift</b> alergare · <b>Measure / Finishes</b> jos';
+    document.getElementById('dollHint').innerHTML = lang === 'en'
+      ? '<b>P+4E Block:</b> Left-drag orbit · <b>WASD</b> / arrows / right-drag pan · Scroll zoom'
+      : '<b>Machetă Bloc P+4E:</b> Click-stânga rotire · <b>WASD</b> / săgeți / click-dreapta deplasare · Scroll zoom';
+    document.getElementById('btnPlanEnter3d').textContent = lang === 'en' ? '🚶 Enter Room in 3D' : '🚶 Intră în camera 3D';
+    document.getElementById('btnGalTo3d').textContent = lang === 'en' ? '🚶 View Room in 3D' : '🚶 Vezi camera în 3D';
+    document.getElementById('thRoom').textContent = lang === 'en' ? 'Room' : 'Încăpere';
+    document.getElementById('thArea').textContent = lang === 'en' ? 'Area' : 'Suprafață';
+    document.getElementById('planHintBar').textContent = lang === 'en'
+      ? 'Click any blue dot for room photos & details · Double-click to jump into 3D'
+      : 'Click pe orice bulină albastră pentru poze & detalii · Dublu-click pentru salt în 3D';
+
+    document.getElementById('asTitle').textContent = lang === 'en' ? 'Around Ozana · Bl. PM25' : 'În jurul proprietății · Ozana';
+    document.getElementById('asSub').textContent = lang === 'en' ? 'Bl. PM25 · Bd. Theodor Pallady 22 / Trapezului (~2.5 km)' : 'Bl. PM25 · Bd. Theodor Pallady 22 / Piața Trapezului';
+    document.getElementById('adLblDist').textContent = lang === 'en' ? 'Distance' : 'Distanță';
+    document.getElementById('adLblWalk').textContent = lang === 'en' ? 'Walk' : 'Pe jos';
+    document.getElementById('adLblDrive').textContent = lang === 'en' ? 'Drive' : 'Cu mașina';
+    document.getElementById('adDir').textContent = lang === 'en' ? '🧭 Google Maps Directions' : '🧭 Direcții Google Maps';
+    document.getElementById('adNbLbl').textContent = lang === 'en' ? 'Also nearby:' : 'Și în apropiere:';
+
+    document.getElementById('sdHeadTitle').textContent = lang === 'en' ? '☀️ Sun, Shadows & Traffic' : '☀️ Soare, Umbre & Trafic';
+    document.getElementById('sdDatePrefix').textContent = lang === 'en' ? 'Date:' : 'Data:';
+    document.getElementById('sdTimePrefix').textContent = lang === 'en' ? 'Exact time:' : 'Ora exactă:';
+    document.getElementById('btnTraffic3d').textContent = (lang === 'en' ? '🚗 3D Traffic: ' : '🚗 Trafic 3D: ') + (traffic3dOn ? 'ON' : 'OFF');
+    document.getElementById('btnGoogleTrafficDoll').textContent = lang === 'en' ? '🚦 Live Traffic' : '🚦 Trafic Live';
+    document.getElementById('btnStreetViewDoll').textContent = '🧍 Street View';
+    document.getElementById('btnMapTraffic').textContent = lang === 'en' ? '🚦 Traffic (by hour)' : '🚦 Trafic (după oră)';
+    document.getElementById('btnAreaGoogleTraffic').textContent = lang === 'en' ? '🗺️ Google Live Traffic' : '🗺️ Trafic Live Google';
+    document.getElementById('btnAreaSv').textContent = '🧍 Street View';
+    document.getElementById('svTitle').textContent = lang === 'en' ? '🧍 Street View · Ozana Surroundings' : '🧍 Street View · Proximitate Ozana';
+    document.getElementById('svSub').textContent = lang === 'en'
+      ? 'Open real Google Street View panoramas around the P+4E building:'
+      : 'Deschide panoramele reale Google Street View din imediata apropiere a blocului:';
+    renderSvGrid();
+    updateSunUI(false);
+
+    document.getElementById('specTitle').textContent = lang === 'en'
+      ? '3-Room Apartment, Floor 2/4, Insulated P+4E Block – Ozana / 1 Decembrie 1918'
+      : 'Apartament 3 camere, etaj 2/4, bloc reabilitat termic – Ozana / 1 Decembrie 1918';
+    document.getElementById('specNote').textContent = lang === 'en'
+      ? 'No VAT · 0% buyer commission · Est. mortgage from 2,661 RON/mo'
+      : 'Fără TVA · Comision 0% cumpărător · Rate de la 2.661,03 RON/lună';
+    document.getElementById('sgU').textContent = lang === 'en' ? 'Net Usable Area' : 'Suprafață utilă';
+    document.getElementById('sgT').textContent = lang === 'en' ? 'Total Area' : 'Suprafață totală';
+    document.getElementById('sgF').textContent = lang === 'en' ? 'Floor / Building' : 'Regim / Etaj';
+    document.getElementById('sgFv').textContent = lang === 'en' ? 'Floor 2 / 4 (P+4E)' : 'Etaj 2 / 4 (P+4E)';
+    document.getElementById('sgL').textContent = lang === 'en' ? 'Layout' : 'Compartimentare';
+    document.getElementById('sgLv').textContent = lang === 'en' ? 'Semi-detached · 3 rooms' : 'Semidecomandat · 3 cam';
+    document.getElementById('btnSpecWalk').textContent = lang === 'en' ? '🚶 Enter 3D Tour' : '🚶 Intră în Turul 3D';
+    document.getElementById('specSrcLink').textContent = lang === 'en' ? '🔗 Original SudRezidential Listing' : '🔗 Anunț original SudRezidential';
+
+    var finishes = lang === 'en'
+      ? ['Ceramic tiles', 'Carpet', 'Washable paint', 'PVC double-glazing', 'Air conditioning', 'Cast-iron radiators', 'Intercom', 'Enclosed balcony']
+      : ['Gresie & faianță', 'Mochetă', 'Vopsea lavabilă', 'Tâmplărie PVC', 'Aer condiționat', 'Calorifere fontă', 'Interfon', 'Balcon zidit'];
+    document.getElementById('specChips').innerHTML = finishes.map(function (c) { return '<span>' + c + '</span>'; }).join('');
+    document.getElementById('specDesc').textContent = lang === 'en'
+      ? '3-room apartment totaling 63.1 m² (59.6 m² net + 3.5 m² enclosed balcony), located in Ozana – 1 Decembrie 1918, Sector 3, Bucharest, on the 2nd floor of a thermally-rehabilitated P+4E building.\n\nThis interactive 3D presentation merges exact architectural cadastral geometry (surveyed 16.03.2023) with Blender Cycles 4K baked lighting and real furnishings from the 14 listing photos.\n\nKey proximity: 1 Decembrie 1918 Metro (M3), Piața Trapezului, School #20, Auchan / Iris Titan, IOR & Teilor Parks.'
+      : 'Apartament cu 3 camere, 63.1 m² totali (59.6 m² utili + balcon 3.5 m²), situat în zona Ozana – 1 Decembrie 1918, Sector 3, la etajul 2 al unui imobil P+4E reabilitat termic.\n\nTurul 3D interactiv combină geometria exactă din releveul cadastral (executat 16.03.2023) cu iluminarea realistă randată în Blender Cycles 4K și cu mobilierul, draperiile și finisajele din cele 14 fotografii ale anunțului.\n\nPuncte de interes: Metrou 1 Decembrie 1918 (M3), Piața Trapezului, Școala Gimnazială nr. 20, Auchan & Iris Titan, Parcul IOR și Parcul Teilor.';
+
+    buildQuickPills();
+    buildPlanHotspotsAndTable();
+    renderRoomState();
+    renderHighlights();
+    renderGallery();
+    syncMapSwitcherUI();
+    if (areaInited) { renderAreaList(); renderPoiMarkers(); if (activePoiId) selectPoi(activePoiId); }
+  }
+
+  document.getElementById('btnLang').onclick = function () { lang = (lang === 'ro' ? 'en' : 'ro'); syncLang(); };
+  document.querySelectorAll('#mainNav button').forEach(function (b) { b.onclick = function () { setTab(b.dataset.tab); }; });
+
+  // Listen to room updates from #v3d
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.type !== 'ozana_room') return;
+    if (d.room) {
+      var rm = ROOMS.find(function (r) { return r.labelKey === d.room; });
+      if (rm) { selectedRoomId = rm.id; renderRoomState(); }
+    }
+    if (d.topView && currentTab === 'freeroam') setTab('dollhouse');
+    else if (!d.topView && currentTab === 'dollhouse') setTab('freeroam');
+    postTo3d({ type: 'ozana_sun', dayOfYear: sunDay, secondsOfDay: sunSec });
+    postTo3d({ type: 'ozana_traffic', visible: traffic3dOn });
+    postTo3d({ type: 'ozana_fov', fov: walkFov });
+  });
+
+  document.querySelectorAll('#lensBtns button').forEach(function (b) {
+    b.onclick = function () {
+      walkFov = Number(b.dataset.fov) || 84;
+      document.querySelectorAll('#lensBtns button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      postTo3d({ type: 'ozana_fov', fov: walkFov });
+    };
+  });
+
+  // Keyboard navigation + key forwarding into 3D walkthrough
+  var FORWARD_KEYS = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, ShiftLeft: 1, ShiftRight: 1 };
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && specModal.classList.contains('open')) { closeSpec(); return; }
+    if (e.key === 'Escape' && svModal.classList.contains('open')) { closeSvModal(); return; }
+    if (currentTab === 'gallery' && !specModal.classList.contains('open') && !svModal.classList.contains('open')) {
+      if (e.key === 'ArrowLeft') document.getElementById('galPrev').click();
+      if (e.key === 'ArrowRight') document.getElementById('galNext').click();
+    }
+    if (FORWARD_KEYS[e.code] && (currentTab === 'freeroam' || currentTab === 'dollhouse') && !specModal.classList.contains('open') && !svModal.classList.contains('open') && document.activeElement.tagName !== 'INPUT') {
+      postTo3d({ type: 'ozana_key', code: e.code, down: true });
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (FORWARD_KEYS[e.code]) postTo3d({ type: 'ozana_key', code: e.code, down: false });
+  });
+  window.addEventListener('blur', function () {
+    Object.keys(FORWARD_KEYS).forEach(function (c) { postTo3d({ type: 'ozana_key', code: c, down: false }); });
+  });
+
+  // ---- Sun & Shadow Astronomical Calculator + Traffic + Street View
+  var MONTHS_RO = ['Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie', 'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie'];
+  var MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function formatDayOfYear(doy) {
+    var dt = new Date(Date.UTC(2026, 0, doy));
+    var d = dt.getUTCDate(), m = dt.getUTCMonth();
+    return d + ' ' + (lang === 'en' ? MONTHS_EN[m] : MONTHS_RO[m]);
+  }
+  function fmtSec(sec) {
+    var s = Math.max(0, Math.min(86399, Math.round(sec)));
+    var hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+    return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+  }
+  function calcSunClient(doy, sec) {
+    var lat = 44.4102, lon = 26.1748, rad = Math.PI / 180;
+    var decl = 23.44 * rad * Math.sin(((2 * Math.PI) / 365) * (doy - 81));
+    var tz = (doy >= 86 && doy <= 299) ? 3 : 2;
+    var B = ((2 * Math.PI) / 365) * (doy - 81);
+    var eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    var solarMin = (sec / 60.0) + 4 * lon - 60 * tz + eot;
+    var ha = ((solarMin / 4.0) - 180.0) * rad;
+    var latR = lat * rad;
+    var sinAlt = Math.sin(latR) * Math.sin(decl) + Math.cos(latR) * Math.cos(decl) * Math.cos(ha);
+    var alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+    var cosAz = (Math.sin(decl) - Math.sin(latR) * sinAlt) / Math.max(1e-5, Math.cos(latR) * Math.cos(alt));
+    var az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
+    if (Math.sin(ha) > 0) az = 2 * Math.PI - az;
+    // Approx sunrise / sunset local HH:MM
+    var cosH0 = Math.max(-0.99, Math.min(0.99, -Math.tan(latR) * Math.tan(decl)));
+    var halfDayMin = (Math.acos(cosH0) / rad) * 4.0;
+    var noonMin = 720 - 4 * lon + 60 * tz - eot;
+    return { altDeg: alt * 180 / Math.PI, azDeg: (az * 180 / Math.PI + 360) % 360, riseSec: (noonMin - halfDayMin) * 60, setSec: (noonMin + halfDayMin) * 60 };
+  }
+  function cardDir(az) {
+    var dirs = ['N', 'NE', 'E', 'SE', 'S', 'SV', 'V', 'NV'];
+    return dirs[Math.round(az / 45) % 8];
+  }
+  function facadeSunHtml(altDeg, azDeg) {
+    if (altDeg <= 0) return lang === 'en' ? '<b>🌙 Nighttime:</b> Below horizon (no direct sun)' : '<b>🌙 După apus:</b> Sub orizont (fără soare direct)';
+    var hits = [];
+    if (azDeg >= 20 && azDeg <= 155) hits.push(lang === 'en' ? 'Living & Kitchen (N-E / E)' : 'Living & Bucătărie (N-E / Est)');
+    if (azDeg >= 100 && azDeg <= 255) hits.push(lang === 'en' ? 'Balcony & Master Bed (South)' : 'Balcon & Dormitor 1 (Sud)');
+    if (azDeg > 235 && azDeg <= 335) hits.push(lang === 'en' ? 'West wing / Neighbor shade' : 'Latură Vest / umbra vecină');
+    if (!hits.length) hits.push(lang === 'en' ? 'Living & Dormitor 2 (North)' : 'Living & Dormitor 2 (Nord)');
+    return (lang === 'en' ? '<b>☀️ Direct sun:</b> ' : '<b>☀️ Soare direct:</b> ') + hits.join(' · ');
+  }
+  function updateTrafficBadge() {
+    var hr = sunSec / 3600;
+    var msg;
+    if ((hr >= 7.5 && hr <= 9.5) || (hr >= 16.5 && hr <= 19.5)) {
+      msg = lang === 'en' ? '🔴 Pallady Peak Rush · Str. Prevederii Quiet' : '🔴 Bd. Pallady Aglomerat (vârf) · Str. Prevederii Liniștit';
+    } else if (hr > 9.5 && hr < 16.5) {
+      msg = lang === 'en' ? '🟡 Pallady Moderate · Str. Prevederii Quiet' : '🟡 Bd. Pallady Moderat · Str. Prevederii Liniștit';
+    } else {
+      msg = lang === 'en' ? '🟢 Pallady Fluid · Str. Prevederii Quiet' : '🟢 Bd. Pallady Fluid · Str. Prevederii Liniștit';
+    }
+    document.getElementById('trafficBadge').textContent = msg;
+  }
+  function updateSunUI(push3d) {
+    document.getElementById('sunDaySlider').value = sunDay;
+    document.getElementById('sunSecSlider').value = sunSec;
+    document.getElementById('sunTimeInput').value = fmtSec(sunSec);
+    document.getElementById('sunDateLbl').textContent = formatDayOfYear(sunDay);
+    document.querySelectorAll('#sunPresets button').forEach(function (b) {
+      b.classList.toggle('active', Number(b.dataset.day) === sunDay);
+    });
+    var st = calcSunClient(sunDay, sunSec);
+    var lbl = (lang === 'en' ? 'Alt ' : 'Alt ') + st.altDeg.toFixed(1) + '° · Az ' + Math.round(st.azDeg) + '° ' + cardDir(st.azDeg)
+      + ' · ' + (lang === 'en' ? 'Rise ' : 'Răsărit ') + fmtSec(st.riseSec).slice(0, 5)
+      + ' · ' + (lang === 'en' ? 'Set ' : 'Apus ') + fmtSec(st.setSec).slice(0, 5);
+    document.getElementById('sunAnglesLbl').textContent = lbl;
+    document.getElementById('sunFacadeLbl').innerHTML = facadeSunHtml(st.altDeg, st.azDeg);
+    updateTrafficBadge();
+    if (push3d !== false) postTo3d({ type: 'ozana_sun', dayOfYear: sunDay, secondsOfDay: sunSec });
+    if (areaTrafficOn) renderAreaTraffic();
+  }
+
+  document.getElementById('btnToggleSunDock').onclick = function () {
+    var d = document.getElementById('sunDock');
+    d.classList.toggle('collapsed');
+    this.textContent = d.classList.contains('collapsed') ? '▲' : '▼';
+  };
+  document.getElementById('sunDaySlider').oninput = function () { sunDay = Number(this.value); updateSunUI(true); };
+  document.querySelectorAll('#sunPresets button').forEach(function (b) {
+    b.onclick = function () { sunDay = Number(b.dataset.day); updateSunUI(true); };
+  });
+  document.getElementById('sunSecSlider').oninput = function () { sunSec = Number(this.value); updateSunUI(true); };
+  document.getElementById('sunTimeInput').onchange = function () {
+    var parts = (this.value || '10:30:00').split(':').map(Number);
+    sunSec = (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+    updateSunUI(true);
+  };
+  document.getElementById('btnSunPlay').onclick = function () {
+    if (sunPlayTimer) {
+      clearInterval(sunPlayTimer);
+      sunPlayTimer = null;
+      this.textContent = '▶';
+    } else {
+      this.textContent = '⏸';
+      sunPlayTimer = setInterval(function () {
+        sunSec = (sunSec + 180) % 86400;
+        updateSunUI(true);
+      }, 65);
+    }
+  };
+  document.getElementById('btnTraffic3d').onclick = function () {
+    traffic3dOn = !traffic3dOn;
+    this.classList.toggle('on', traffic3dOn);
+    this.textContent = (lang === 'en' ? '🚗 3D Traffic: ' : '🚗 Trafic 3D: ') + (traffic3dOn ? 'ON' : 'OFF');
+    postTo3d({ type: 'ozana_traffic', visible: traffic3dOn });
+  };
+
+  // Street View Modal
+  var SV_POINTS = [
+    { ico: '🚇', tRo: 'Metrou 1 Decembrie 1918 (M3)', tEn: '1 Decembrie 1918 Metro (M3)', sRo: 'Bd. 1 Decembrie 1918 · ~4 min pe jos', sEn: 'Bd. 1 Decembrie 1918 · ~4 min walk', lat: 44.41056, lon: 26.17444 },
+    { ico: '🏫', tRo: 'Str. Prevederii / Școala nr. 20', tEn: 'Prevederii St / School No. 20', sRo: 'Micro-zona rezidențială P+4E · ~230 m', sEn: 'Quiet P+4E residential zone · ~230 m', lat: 44.40812, lon: 26.17485 },
+    { ico: '🧺', tRo: 'Piața Trapezului', tEn: 'Trapezului Market', sRo: 'Str. Trapezului nr. 1 · ~155 m', sEn: 'Str. Trapezului no. 1 · ~155 m', lat: 44.41037, lon: 26.17287 },
+    { ico: '🛣️', tRo: 'Bd. Theodor Pallady / Str. Ozana', tEn: 'Theodor Pallady Blvd / Ozana St', sRo: 'Arteră principală & stații tramvai 19, 27, 40', sEn: 'Main artery & tram stops 19, 27, 40', lat: 44.41104, lon: 26.17739 }
+  ];
+  var svModal = document.getElementById('svModal');
+  function renderSvGrid() {
+    document.getElementById('svGrid').innerHTML = SV_POINTS.map(function (pt) {
+      var url = 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + pt.lat + ',' + pt.lon;
+      return '<a class="sv-card" href="' + url + '" target="_blank" rel="noopener"><b>' + pt.ico + ' ' + (lang === 'en' ? pt.tEn : pt.tRo) + '</b><span>' + (lang === 'en' ? pt.sEn : pt.sRo) + '</span><small>↗ ' + (lang === 'en' ? 'Open Street View 360°' : 'Deschide Street View 360°') + '</small></a>';
+    }).join('');
+  }
+  function openSvModal() { renderSvGrid(); svModal.classList.add('open'); }
+  function closeSvModal() { svModal.classList.remove('open'); }
+  document.getElementById('btnStreetViewDoll').onclick = openSvModal;
+  document.getElementById('btnAreaSv').onclick = openSvModal;
+  document.getElementById('btnSvClose').onclick = closeSvModal;
+  svModal.onclick = function (e) { if (e.target === svModal) closeSvModal(); };
+
+  // Tab 5 Leaflet hour-aware OSM Traffic Overlay
+  var ozanaContextCache = null;
+  function renderAreaTraffic() {
+    if (!areaMap) return;
+    if (!areaTrafficGroup) areaTrafficGroup = L.layerGroup().addTo(areaMap);
+    areaTrafficGroup.clearLayers();
+    if (!areaTrafficOn) return;
+    function drawRoads(ctx) {
+      var hr = sunSec / 3600;
+      var rushCol = ((hr >= 7.5 && hr <= 9.5) || (hr >= 16.5 && hr <= 19.5)) ? '#ef4444' : ((hr > 9.5 && hr < 16.5) ? '#f59e0b' : '#22c55e');
+      (ctx.roads || []).forEach(function (r) {
+        if (!r.latlons || r.latlons.length < 2) return;
+        var col = (r.cls === 'residential') ? '#22c55e' : rushCol;
+        var w = (r.cls === 'primary') ? 5 : (r.cls === 'secondary' ? 4 : 2.5);
+        L.polyline(r.latlons, { color: col, weight: w, opacity: 0.85 }).addTo(areaTrafficGroup);
+      });
+    }
+    if (ozanaContextCache) drawRoads(ozanaContextCache);
+    else fetch('./ozana_media/ozana_context.json').then(function (r) { return r.json(); }).then(function (ctx) { ozanaContextCache = ctx; drawRoads(ctx); }).catch(function () {});
+  }
+  document.getElementById('btnMapTraffic').onclick = function () {
+    areaTrafficOn = !areaTrafficOn;
+    this.classList.toggle('on', areaTrafficOn);
+    renderAreaTraffic();
+  };
+
+  syncLang();
+})();
+</script>
+</body>
+</html>

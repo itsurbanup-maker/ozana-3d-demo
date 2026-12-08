@@ -41,6 +41,8 @@ export function buildOzanaBlock(THREE, opts) {
   const mTrunk = new THREE.MeshLambertMaterial({ color: 0x5c4230 });
   const mLeaf1 = new THREE.MeshLambertMaterial({ color: 0x4f8c41 });
   const mLeaf2 = new THREE.MeshLambertMaterial({ color: 0x63a34e });
+  const mLeaf3 = new THREE.MeshLambertMaterial({ color: 0x3f7536 });
+  const mLeaf4 = new THREE.MeshLambertMaterial({ color: 0x739c4c });
   const mGhostFill = new THREE.MeshBasicMaterial({ color: 0xfff5e4, transparent: true, opacity: 0.06, depthWrite: false });
   const mGhostLine = new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.28 });
 
@@ -115,16 +117,19 @@ export function buildOzanaBlock(THREE, opts) {
   // Courtyard concrete apron around the full 81.8m Bl. PM25 building (-33..52, -1.8..13.8)
   box(root, -33.2, 52.0, y0 - 0.01, y0 + 0.07, -1.8, 13.4, mSidewalk, true);
 
+  let treeCounter = 0;
   const addTree = (parent, tx, zThree, h, shadow = true) => {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, h * 0.52, 6), mTrunk);
     trunk.position.set(tx, y0 + h * 0.26, zThree);
     if (shadow) trunk.castShadow = true;
     parent.add(trunk);
     const r = h * 0.32;
-    const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mLeaf1);
+    const leafPairs = [[mLeaf1, mLeaf2], [mLeaf3, mLeaf1], [mLeaf4, mLeaf2]];
+    const [lm1, lm2] = leafPairs[(treeCounter++) % leafPairs.length];
+    const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), lm1);
     c1.position.set(tx, y0 + h * 0.68, zThree);
     if (shadow) { c1.castShadow = true; c1.receiveShadow = true; }
-    const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.78, 1), mLeaf2);
+    const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.78, 1), lm2);
     c2.position.set(tx + r * 0.42, y0 + h * 0.80, zThree + r * 0.3);
     if (shadow) { c2.castShadow = true; c2.receiveShadow = true; }
     parent.add(c1, c2);
@@ -285,6 +290,22 @@ export function buildOzanaBlock(THREE, opts) {
   makeTag(markers, 'ETAJ 3', 'rgba(15,23,42,0.78)', '#94a3b8', 5.2, FH * 1.52, 2.2, 2.4);
   makeTag(markers, 'ETAJ 4', 'rgba(15,23,42,0.78)', '#94a3b8', 5.2, FH * 2.52, 2.2, 2.4);
 
+  // Interactive developer floor focus highlight band across the full 81.8m Bl. PM25 block
+  const floorBandGeom = new THREE.BoxGeometry(82.4, FH * 0.92, 12.2);
+  const floorBandFill = new THREE.Mesh(floorBandGeom, new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.14, depthWrite: false }));
+  const floorBandWire = new THREE.LineSegments(new THREE.EdgesGeometry(floorBandGeom), new THREE.LineBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.85 }));
+  const floorBand = new THREE.Group();
+  floorBand.add(floorBandFill, floorBandWire);
+  floorBand.position.set(9.4, y0 + 2 * FH + FH * 0.48, -5.61);
+  floorBand.visible = false; // shown only when developer selects a floor != 2 or picks a unit
+  markers.add(floorBand);
+
+  function setHighlightedFloor(floorIdx) {
+    const fl = Math.max(0, Math.min(4, Math.round(floorIdx)));
+    floorBand.position.y = y0 + fl * FH + FH * 0.48;
+    floorBand.visible = true;
+  }
+
   // ---- 3. True-North Compass Rose (+12.3 deg aligned!) & Scale Label
   const compRadius = 49.0;
   const ringPts = [];
@@ -310,27 +331,49 @@ export function buildOzanaBlock(THREE, opts) {
     makeTag(compassGroup, lbl, bg, fg, cx, y0 + 1.4, cz, sw, 42);
   });
 
-  // ---- 4. Architectural 3D Urban Context (500m Diameter OSM Scan)
-  function createFacadeTexture() {
+  // ---- 4. Architectural 3D Urban Context (500m Diameter OSM Scan, 4 distinct Bucharest facades)
+  function createFacadeTexture(style) {
     const cv = document.createElement('canvas');
     cv.width = 256;
     cv.height = 256;
     const c = cv.getContext('2d');
-    c.fillStyle = '#ebe4d6';
+    const pal = {
+      rehab:      { wall: '#ebe6dc', band: '#d1c8b8', frame: '#f8fafc', glass: '#455b70', wide: false },
+      classic:    { wall: '#e2d2b5', band: '#c4ad8d', frame: '#ece6da', glass: '#3e4d5c', wide: false },
+      school:     { wall: '#f2e8d5', band: '#d6a47c', frame: '#ffffff', glass: '#4b6b84', wide: true },
+      commercial: { wall: '#e2e8f0', band: '#94a3b8', frame: '#1e293b', glass: '#2c4a63', wide: true },
+    }[style] || { wall: '#ebe4d6', band: '#d3cab8', frame: '#f8fafc', glass: '#475e75', wide: false };
+
+    c.fillStyle = pal.wall;
     c.fillRect(0, 0, 256, 256);
-    c.fillStyle = '#d3cab8';
-    c.fillRect(0, 0, 256, 14);
-    c.fillRect(0, 128, 256, 14);
+    c.fillStyle = pal.band;
+    c.fillRect(0, 0, 256, 15);
+    c.fillRect(0, 128, 256, 15);
     for (let ry = 0; ry < 2; ry++) {
-      for (let cx = 0; cx < 2; cx++) {
-        const x = cx * 128 + 26;
-        const y = ry * 128 + 30;
-        c.fillStyle = '#f8fafc';
-        c.fillRect(x - 4, y - 4, 84, 72);
-        c.fillStyle = '#475e75';
-        c.fillRect(x, y, 76, 64);
-        c.fillStyle = '#dbe3eb';
-        c.fillRect(x + 36, y, 4, 64);
+      if (pal.wide) {
+        const y = ry * 128 + 26;
+        c.fillStyle = pal.frame;
+        c.fillRect(10, y - 4, 236, 78);
+        c.fillStyle = pal.glass;
+        c.fillRect(14, y, 228, 70);
+        c.fillStyle = pal.frame;
+        c.fillRect(88, y, 4, 70);
+        c.fillRect(164, y, 4, 70);
+      } else {
+        for (let cx = 0; cx < 2; cx++) {
+          const x = cx * 128 + 24;
+          const y = ry * 128 + 28;
+          c.fillStyle = pal.frame;
+          c.fillRect(x - 4, y - 4, 88, 74);
+          c.fillStyle = pal.glass;
+          c.fillRect(x, y, 80, 66);
+          c.fillStyle = pal.frame;
+          c.fillRect(x + 38, y, 4, 66);
+          if (style === 'classic') {
+            c.fillStyle = pal.band;
+            c.fillRect(x - 6, y + 54, 92, 16); // concrete balcony parapet accent
+          }
+        }
       }
     }
     const tex = new THREE.CanvasTexture(cv);
@@ -406,10 +449,13 @@ export function buildOzanaBlock(THREE, opts) {
   }
 
   fetch(mediaBase + 'ozana_context.json').then((r) => r.json()).then((ctx) => {
-    const facadeTex = createFacadeTexture();
+    const texRehab = createFacadeTexture('rehab');
+    const texClassic = createFacadeTexture('classic');
+    const texSchool = createFacadeTexture('school');
+    const texComm = createFacadeTexture('commercial');
     const mRoofReal = new THREE.MeshLambertMaterial({ color: 0x767d87 });
     const mEdgeReal = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.22 });
-    const tints = [0xffffff, 0xf6efe2, 0xeae5db, 0xf3eee6];
+    const tints = [0xffffff, 0xf8f3eb, 0xf0ece3, 0xf5efe6];
     const bBoxes = [[-33, 52, -14, 1.5]]; // include full hero Bl. PM25 footprint!
 
     // Landmarks from projected OSM coordinates
@@ -426,6 +472,16 @@ export function buildOzanaBlock(THREE, opts) {
       const m = new THREE.Mesh(geom, mPark);
       m.position.y = y0;
       m.receiveShadow = true;
+      const mParkingDash = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+      const ang = Math.atan2(pk.pts[1][0] - pk.pts[0][0], pk.pts[1][1] - pk.pts[0][1]);
+      const pCx = pk.pts.reduce((s, p) => s + p[0], 0) / pk.pts.length;
+      const pCz = pk.pts.reduce((s, p) => s + p[1], 0) / pk.pts.length;
+      for (let d = -6; d <= 6; d += 2.6) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 3.2), mParkingDash);
+        st.position.set(pCx + Math.cos(ang) * d, y0 + 0.036, pCz - Math.sin(ang) * d);
+        st.rotation.y = ang;
+        contextGroup.add(st);
+      }
       contextGroup.add(m);
     });
 
@@ -438,6 +494,16 @@ export function buildOzanaBlock(THREE, opts) {
       const m = new THREE.Mesh(geom, mParking);
       m.position.y = y0 + 0.025;
       m.receiveShadow = true;
+      const mParkingDash = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+      const ang = Math.atan2(pk.pts[1][0] - pk.pts[0][0], pk.pts[1][1] - pk.pts[0][1]);
+      const pCx = pk.pts.reduce((s, p) => s + p[0], 0) / pk.pts.length;
+      const pCz = pk.pts.reduce((s, p) => s + p[1], 0) / pk.pts.length;
+      for (let d = -6; d <= 6; d += 2.6) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 3.2), mParkingDash);
+        st.position.set(pCx + Math.cos(ang) * d, y0 + 0.036, pCz - Math.sin(ang) * d);
+        st.rotation.y = ang;
+        contextGroup.add(st);
+      }
       contextGroup.add(m);
     });
 
@@ -488,8 +554,11 @@ export function buildOzanaBlock(THREE, opts) {
         return;
       }
 
-      const tint = b.kind === 'school' ? 0xf2dfc4 : tints[bi % tints.length];
-      const wallMat = new THREE.MeshLambertMaterial({ map: facadeTex, color: tint });
+      const fTex = b.kind === 'school' || b.kind === 'public' ? texSchool
+        : (b.kind === 'commercial' || b.kind === 'retail' ? texComm
+        : ((bi % 3 === 1) ? texClassic : texRehab));
+      const tint = tints[bi % tints.length];
+      const wallMat = new THREE.MeshLambertMaterial({ map: fTex, color: tint });
       const mesh = new THREE.Mesh(geom, [mRoofReal, wallMat]);
       mesh.position.y = y0;
       mesh.castShadow = true;
@@ -779,6 +848,7 @@ export function buildOzanaBlock(THREE, opts) {
       trafficWanted = !!vis;
       trafficGroup.visible = markers.visible && trafficWanted;
     },
+    setHighlightedFloor,
     update,
   };
 }

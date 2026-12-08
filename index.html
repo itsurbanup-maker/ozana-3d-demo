@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Apartament 3 Camere Ozana — Tur Interactiv 3D, Plan & Zona (v2)</title>
+<title>Apartament 3 Camere Ozana — Tur Interactiv 3D, Plan &amp; Zona (v3)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
@@ -73,6 +73,29 @@
   .lens-btns button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;padding:3px 8px;border-radius:999px;font-size:10.8px;font-weight:700;cursor:pointer;transition:all .15s}
   .lens-btns button:hover{border-color:var(--accent)}
   .lens-btns button.active{background:#fff;color:#0f172a;border-color:#fff}
+  .style-row{display:flex;gap:5px;padding-top:4px;border-top:1px solid rgba(255,255,255,.08)}
+  .style-row button{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;padding:5px 7px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+  .style-row button.active{background:var(--accent);color:#111;border-color:var(--accent)}
+  .reno-pill{background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.42);color:#bbf7d0;padding:6px 8px;border-radius:9px;font-size:10.8px;line-height:1.35;display:none}
+  .reno-pill.vis{display:block}
+  .auto-tour-btn{width:100%;background:rgba(37,99,235,.26);border:1px solid rgba(96,165,250,.55);color:#dbeafe;padding:7px 10px;border-radius:10px;font-size:11.8px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+  .auto-tour-btn:hover{background:rgba(37,99,235,.42)}
+  .auto-tour-btn.live{background:#dc2626;border-color:#ef4444;color:#fff}
+  .fl-bar{display:flex;gap:4px;margin:6px 0 8px}
+  .fl-bar button{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;padding:4px 0;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer}
+  .fl-bar button.active{background:var(--accent);color:#111;border-color:var(--accent)}
+  .unit-list{display:flex;flex-direction:column;gap:5px}
+  .unit-item{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:6px 8px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.2px;cursor:pointer}
+  .unit-item:hover{border-color:var(--accent)}
+  .u-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  .roi-box{background:#181f2e;border:1px solid #2b364d;border-radius:14px;padding:13px 15px;margin:12px 0}
+  .roi-box h4{margin:0 0 10px;font-size:13.5px;color:var(--accent);display:flex;justify-content:space-between;align-items:center}
+  .roi-sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+  .roi-sliders label{display:block;font-size:11.5px;color:#cbd5e1;margin-bottom:4px}
+  .roi-out{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .roi-stat{background:#101521;border:1px solid #252f43;border-radius:10px;padding:8px 10px;text-align:center}
+  .roi-stat small{display:block;font-size:10.5px;color:var(--muted)}
+  .roi-stat b{font-size:13.5px;color:#fff}
   .dl-sub{font-size:11px;color:var(--muted);margin:0}
   .dl-thumbs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
   .dl-thumbs img{width:100%;height:74px;object-fit:cover;border-radius:9px;cursor:pointer;border:1.5px solid rgba(255,255,255,.14);transition:transform .15s,border-color .15s}
@@ -265,7 +288,22 @@
     .map-tools-bar{left:14px;bottom:92px}
     .area-sidebar{width:265px;bottom:142px}
     .area-detail{width:265px}
-    .spec-grid{grid-template-columns:repeat(2,1fr)}
+  @media (max-width:768px){
+    .top-chrome{top:auto;bottom:8px;left:8px;right:8px;justify-content:center}
+    .brand-pill,.right-pills .action-pill[data-hide-mob]{display:none}
+    .nav-pill{max-width:100%;overflow-x:auto;flex-wrap:nowrap;padding:3px}
+    .nav-pill button{padding:6px 9px;font-size:11px}
+    .drawer-left{top:10px;left:10px;width:calc(100vw - 20px);max-height:56vh}
+    .sun-dock{top:10px;bottom:auto;left:10px;width:calc(100vw - 20px)}
+    .highlights-wrap{top:auto;bottom:62px;right:10px;width:calc(100vw - 20px);max-height:46vh}
+    .walk-pill,.walk-pill.right-dock{display:none}
+    .plan-shell{padding:12px 10px 64px;grid-template-columns:1fr;grid-template-rows:235px 1fr}
+    .gal-cinema{padding:12px 10px 64px}
+    .area-sidebar{top:10px;left:10px;right:10px;width:auto;bottom:auto;max-height:38vh}
+    .area-detail{top:auto;bottom:108px;left:10px;right:10px;width:auto}
+    .map-switcher{bottom:58px;left:10px}
+    .map-tools-bar{left:10px;bottom:130px}
+    .roi-sliders,.roi-out{grid-template-columns:1fr}
   }
 </style>
 </head>
@@ -286,6 +324,7 @@
   </nav>
 
   <div class="right-pills">
+    <a class="glass-pill action-pill" href="./ansamblu.html" id="btnAnsamblu" data-ro="🏢 Ansamblu Nou" data-en="🏢 New Complex" style="border-color:rgba(255,183,3,.55);color:var(--accent)">🏢 Ansamblu Nou</a>
     <button class="glass-pill action-pill" id="btnSpec" data-ro="📋 Fișă" data-en="📋 Specs">📋 Fișă</button>
     <button class="glass-pill lang-pill" id="btnLang" title="Switch RO / EN">RO</button>
   </div>
@@ -310,6 +349,12 @@
           <button data-fov="48">35mm</button>
         </div>
       </div>
+      <div class="style-row" id="styleBtns">
+        <button data-style="original" class="active" id="btnStyleOrig">🛋️ Stare actuală</button>
+        <button data-style="renovated" id="btnStyleReno">✨ Renovat Modern</button>
+      </div>
+      <div class="reno-pill" id="renoPill">Est. renovare completă: <b>~22.000 €</b> · Total la cheie: <b>~137.000 €</b></div>
+      <button class="auto-tour-btn" id="btnAutoTour">▶ Tur Automat (30s)</button>
       <p class="dl-sub" id="dlSub">Poze reale din cameră (click pentru galerie):</p>
       <div class="dl-thumbs" id="dlThumbs"></div>
     </div>
@@ -350,6 +395,7 @@
         <div id="sunFacadeLbl" style="margin-top:3px"><b>☀️ Soare direct:</b> Balcon &amp; Dormitor 1 (Sud-Est)</div>
       </div>
       <div class="traf-badge" id="trafficBadge">🚗 Trafic estimat: Bd. Pallady Moderat · Prevederii Liniștit</div>
+      <div class="traf-badge" id="noiseBadge">🔊 Nivel fonic: Bd. Pallady ~61 dB · Curte / Sud ~44 dB Liniștit</div>
       <div class="sd-actions">
         <button id="btnTraffic3d" class="on">🚗 Trafic 3D: ON</button>
         <a id="btnGoogleTrafficDoll" href="https://www.google.com/maps/@44.410264,26.173594,16z/data=!5m1!1e1" target="_blank" rel="noopener">🚦 Trafic Live</a>
@@ -360,7 +406,7 @@
 
   <aside class="highlights-wrap" id="highlightsWrap">
     <div class="hl-head">
-      <button class="glass-pill mini-toggle" id="btnToggleHL">✨ Repere bloc ▲</button>
+      <button class="glass-pill mini-toggle" id="btnToggleHL">✨ Repere &amp; Etaje ▲</button>
     </div>
     <div class="hl-stack" id="hlStack"></div>
   </aside>
@@ -499,9 +545,28 @@
       <div class="spec-box"><small id="sgL">Compartimentare</small><b id="sgLv">Semidecomandat · 3 cam</b></div>
     </div>
     <div class="spec-chips" id="specChips"></div>
+    <div class="roi-box">
+      <h4><span id="roiTitle">💰 Calculator Rată &amp; Randament Chirie</span><span style="font-size:11px;color:#94a3b8" id="roiRateNote">Dobândă orientativă 5.9%</span></h4>
+      <div class="roi-sliders">
+        <div>
+          <label><span id="lblAvans">Avans:</span> <b id="valAvans">20% (23.000 €)</b></label>
+          <input class="sd-slider" type="range" id="rngAvans" min="15" max="50" step="5" value="20">
+        </div>
+        <div>
+          <label><span id="lblAni">Perioadă:</span> <b id="valAni">25 ani</b></label>
+          <input class="sd-slider" type="range" id="rngAni" min="10" max="30" step="5" value="25">
+        </div>
+      </div>
+      <div class="roi-out">
+        <div class="roi-stat"><small id="lblRată">Rată lunară</small><b id="valRate">587 € / 2.920 RON</b></div>
+        <div class="roi-stat"><small id="lblChirie">Chirie est. Ozana</small><b id="valChirie">580 € / lună</b></div>
+        <div class="roi-stat"><small id="lblYield">Randament brut</small><b id="valYield" style="color:#4ade80">6.1% / an</b></div>
+      </div>
+    </div>
     <div class="spec-desc" id="specDesc"></div>
     <div class="spec-foot">
       <button class="cta-primary" style="width:auto;padding:10px 16px" id="btnSpecWalk">🚶 Intră în Turul 3D</button>
+      <a class="glass-pill action-pill" style="background:rgba(34,197,94,.2);border-color:#22c55e;color:#86efac" href="https://wa.me/40773868325?text=Buna%20ziua,%20sunt%20interesat%20de%20apartamentul%20cu%203%20camere%20din%20Ozana%20(115.000%20EUR)." target="_blank" rel="noopener" id="btnWaSpec">💬 WhatsApp · Vizionare</a>
       <a class="glass-pill action-pill" href="https://www.sudrezidential.ro/vanzare-apartamente/sector-3/apartament-cu-3-camere-etaj-2-4-bloc-reabilitat-termic-zona-1-decembrie-1918-sector-3/" target="_blank" rel="noopener" id="specSrcLink">🔗 Anunț original SudRezidential</a>
     </div>
   </div>
@@ -747,6 +812,40 @@
   function renderHighlights() {
     var stack = document.getElementById('hlStack');
     stack.innerHTML = '';
+
+    // Developer Floor Availability Explorer card (Bl. PM25: P .. E4)
+    var flCard = document.createElement('div');
+    flCard.className = 'hl-card';
+    var flNames = ['P', 'E1', 'E2 ★', 'E3', 'E4'];
+    var unitTemplates = [
+      [{ code: 'Ap. 1 · 2 cam', m2: '52.4 m²', st: 'sold', pr: '96.000 €' }, { code: 'Ap. 2 · 3 cam', m2: '63.1 m²', st: 'res', pr: '112.000 €' }],
+      [{ code: 'Ap. 5 · 2 cam', m2: '52.4 m²', st: 'avail', pr: '98.500 €' }, { code: 'Ap. 6 · 3 cam', m2: '63.1 m²', st: 'sold', pr: '114.000 €' }],
+      [{ code: '★ Ap. 9 · 3 cam (Demo)', m2: '63.1 m²', st: 'avail', pr: '115.000 €', hero: true }, { code: 'Ap. 10 · 2 cam', m2: '52.4 m²', st: 'res', pr: '99.000 €' }],
+      [{ code: 'Ap. 13 · 3 cam', m2: '63.1 m²', st: 'avail', pr: '116.500 €' }, { code: 'Ap. 14 · 2 cam', m2: '52.4 m²', st: 'avail', pr: '99.500 €' }],
+      [{ code: 'Ap. 17 · 3 cam', m2: '63.1 m²', st: 'res', pr: '111.000 €' }, { code: 'Ap. 18 · 2 cam', m2: '52.4 m²', st: 'sold', pr: '94.500 €' }]
+    ];
+    if (typeof window._pmFloor !== 'number') window._pmFloor = 2;
+    var flDots = { avail: '#22c55e', res: '#f59e0b', sold: '#64748b' };
+    var flTxt = lang === 'en' ? { avail: 'Available', res: 'Reserved', sold: 'Sold' } : { avail: 'Disponibil', res: 'Rezervat', sold: 'Vândut' };
+    flCard.innerHTML =
+      '<div class="hl-top"><span class="hl-num">' + (lang === 'en' ? '🏢 DEVELOPER FLOOR PICKER' : '🏢 ETAJE & DISPONIBILITATE') + '</span></div>' +
+      '<div class="fl-bar">' + flNames.map(function (n, idx) {
+        return '<button data-fl="' + idx + '" class="' + (idx === window._pmFloor ? 'active' : '') + '">' + n + '</button>';
+      }).join('') + '</div>' +
+      '<div class="unit-list">' + (unitTemplates[window._pmFloor] || []).map(function (u) {
+        return '<div class="unit-item" data-hero="' + (u.hero ? '1' : '0') + '"><span><span class="u-dot" style="background:' + flDots[u.st] + '"></span><b>' + u.code + '</b> · ' + u.m2 + '</span><span style="color:var(--accent);font-weight:700">' + flTxt[u.st] + ' · ' + u.pr + '</span></div>';
+      }).join('') + '</div>';
+    flCard.querySelectorAll('.fl-bar button').forEach(function (b) {
+      b.onclick = function () {
+        window._pmFloor = Number(b.dataset.fl);
+        postTo3d({ type: 'ozana_floor_focus', floor: window._pmFloor });
+        renderHighlights();
+      };
+    });
+    flCard.querySelectorAll('.unit-item[data-hero="1"]').forEach(function (el) {
+      el.onclick = function () { setTab('freeroam'); };
+    });
+    stack.appendChild(flCard);
     HIGHLIGHTS.forEach(function (h) {
       var el = document.createElement('div');
       el.className = 'hl-card' + (h.action ? ' clickable' : '');
@@ -982,7 +1081,25 @@
     document.getElementById('btnLang').textContent = lang.toUpperCase();
     document.getElementById('brandTitle').textContent = lang === 'en' ? 'Ozana · 3-Room Apt' : 'Ozana · 3 Camere';
     document.querySelectorAll('#mainNav button').forEach(function (b) { b.textContent = b.dataset[lang]; });
+    document.getElementById('btnAnsamblu').textContent = document.getElementById('btnAnsamblu').dataset[lang];
     document.getElementById('btnSpec').textContent = document.getElementById('btnSpec').dataset[lang];
+    document.getElementById('btnStyleOrig').textContent = lang === 'en' ? '🛋️ Current State' : '🛋️ Stare actuală';
+    document.getElementById('btnStyleReno').textContent = lang === 'en' ? '✨ Modern Reno' : '✨ Renovat Modern';
+    document.getElementById('renoPill').innerHTML = lang === 'en'
+      ? 'Est. full renovation: <b>~22,000 €</b> · Turnkey: <b>~137,000 €</b>'
+      : 'Est. renovare completă: <b>~22.000 €</b> · Total la cheie: <b>~137.000 €</b>';
+    document.getElementById('btnAutoTour').textContent = autoTourOn
+      ? (lang === 'en' ? '⏸ Stop Tour' : '⏸ Stop Tur')
+      : (lang === 'en' ? '▶ Auto Tour (30s)' : '▶ Tur Automat (30s)');
+    document.getElementById('roiTitle').textContent = lang === 'en' ? '💰 Mortgage & Rent ROI Calculator' : '💰 Calculator Rată & Randament Chirie';
+    document.getElementById('roiRateNote').textContent = lang === 'en' ? 'Est. rate 5.9% APR' : 'Dobândă orientativă 5.9%';
+    document.getElementById('lblAvans').textContent = lang === 'en' ? 'Down payment:' : 'Avans:';
+    document.getElementById('lblAni').textContent = lang === 'en' ? 'Term:' : 'Perioadă:';
+    document.getElementById('lblRată').textContent = lang === 'en' ? 'Monthly payment' : 'Rată lunară';
+    document.getElementById('lblChirie').textContent = lang === 'en' ? 'Est. rent Ozana' : 'Chirie est. Ozana';
+    document.getElementById('lblYield').textContent = lang === 'en' ? 'Gross yield' : 'Randament brut';
+    document.getElementById('btnWaSpec').textContent = lang === 'en' ? '💬 WhatsApp · Book Viewing' : '💬 WhatsApp · Vizionare';
+    calcMortgageROI();
     document.getElementById('lensLbl').textContent = lang === 'en' ? '📷 Lens:' : '📷 Obiectiv:';
     document.getElementById('dlSub').textContent = lang === 'en' ? 'Real photos of current room (click for gallery):' : 'Poze reale din cameră (click pentru galerie):';
     document.getElementById('walkHint').innerHTML = lang === 'en'
@@ -1061,7 +1178,15 @@
   // Listen to room updates from #v3d
   window.addEventListener('message', function (e) {
     var d = e.data;
-    if (!d || d.type !== 'ozana_room') return;
+    if (!d) return;
+    if (d.type === 'ozana_autotour_state') {
+      autoTourOn = !!d.active;
+      var tb = document.getElementById('btnAutoTour');
+      tb.classList.toggle('live', autoTourOn);
+      tb.textContent = autoTourOn ? (lang === 'en' ? '⏸ Stop Tour' : '⏸ Stop Tur') : (lang === 'en' ? '▶ Auto Tour (30s)' : '▶ Tur Automat (30s)');
+      return;
+    }
+    if (d.type !== 'ozana_room') return;
     if (d.room) {
       var rm = ROOMS.find(function (r) { return r.labelKey === d.room; });
       if (rm) { selectedRoomId = rm.id; renderRoomState(); }
@@ -1071,7 +1196,43 @@
     postTo3d({ type: 'ozana_sun', dayOfYear: sunDay, secondsOfDay: sunSec });
     postTo3d({ type: 'ozana_traffic', visible: traffic3dOn });
     postTo3d({ type: 'ozana_fov', fov: walkFov });
+    postTo3d({ type: 'ozana_style', style: interiorStyle });
   });
+
+  var interiorStyle = 'original';
+  var autoTourOn = false;
+  document.querySelectorAll('#styleBtns button').forEach(function (b) {
+    b.onclick = function () {
+      interiorStyle = b.dataset.style;
+      document.querySelectorAll('#styleBtns button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.getElementById('renoPill').classList.toggle('vis', interiorStyle === 'renovated');
+      postTo3d({ type: 'ozana_style', style: interiorStyle });
+    };
+  });
+  document.getElementById('btnAutoTour').onclick = function () {
+    autoTourOn = !autoTourOn;
+    this.classList.toggle('live', autoTourOn);
+    this.textContent = autoTourOn ? (lang === 'en' ? '⏸ Stop Tour' : '⏸ Stop Tur') : (lang === 'en' ? '▶ Auto Tour (30s)' : '▶ Tur Automat (30s)');
+    postTo3d({ type: 'ozana_autotour', active: autoTourOn });
+  };
+  function calcMortgageROI() {
+    var price = 115000, pct = Number(document.getElementById('rngAvans').value) || 20, yrs = Number(document.getElementById('rngAni').value) || 25;
+    var down = Math.round(price * pct / 100), loan = price - down, r = 0.059 / 12, n = yrs * 12;
+    var mo = Math.round(loan * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+    var ron = Math.round(mo * 4.97);
+    document.getElementById('valAvans').textContent = pct + '% (' + down.toLocaleString('ro-RO') + ' €)';
+    document.getElementById('valAni').textContent = yrs + (lang === 'en' ? ' yrs' : ' ani');
+    document.getElementById('valRate').textContent = mo + ' € / ' + ron.toLocaleString('ro-RO') + ' RON';
+    var rent = 580;
+    document.getElementById('valChirie').textContent = rent + (lang === 'en' ? ' € / mo' : ' € / lună');
+    document.getElementById('valYield').textContent = ((rent * 12 / price) * 100).toFixed(1) + (lang === 'en' ? '% / yr' : '% / an');
+  }
+  document.getElementById('rngAvans').oninput = calcMortgageROI;
+  document.getElementById('rngAni').oninput = calcMortgageROI;
+  if (window.innerWidth < 720) {
+    document.getElementById('roomDrawer').classList.add('collapsed');
+    document.getElementById('sunDock').classList.add('collapsed');
+  }
 
   document.querySelectorAll('#lensBtns button').forEach(function (b) {
     b.onclick = function () {
@@ -1150,15 +1311,19 @@
   }
   function updateTrafficBadge() {
     var hr = sunSec / 3600;
-    var msg;
+    var msg, noise;
     if ((hr >= 7.5 && hr <= 9.5) || (hr >= 16.5 && hr <= 19.5)) {
       msg = lang === 'en' ? '🔴 Pallady Peak Rush · Str. Prevederii Quiet' : '🔴 Bd. Pallady Aglomerat (vârf) · Str. Prevederii Liniștit';
+      noise = lang === 'en' ? '🔊 Noise est.: Pallady ~68 dB · South Courtyard ~46 dB' : '🔊 Nivel fonic: Bd. Pallady ~68 dB · Curte / Sud ~46 dB Liniștit';
     } else if (hr > 9.5 && hr < 16.5) {
       msg = lang === 'en' ? '🟡 Pallady Moderate · Str. Prevederii Quiet' : '🟡 Bd. Pallady Moderat · Str. Prevederii Liniștit';
+      noise = lang === 'en' ? '🔊 Noise est.: Pallady ~61 dB · South Courtyard ~44 dB' : '🔊 Nivel fonic: Bd. Pallady ~61 dB · Curte / Sud ~44 dB Liniștit';
     } else {
       msg = lang === 'en' ? '🟢 Pallady Fluid · Str. Prevederii Quiet' : '🟢 Bd. Pallady Fluid · Str. Prevederii Liniștit';
+      noise = lang === 'en' ? '🔊 Noise est.: Pallady ~50 dB · South Courtyard ~39 dB' : '🔊 Nivel fonic: Bd. Pallady ~50 dB · Curte / Sud ~39 dB Liniștit';
     }
     document.getElementById('trafficBadge').textContent = msg;
+    document.getElementById('noiseBadge').textContent = noise;
   }
   function updateSunUI(push3d) {
     document.getElementById('sunDaySlider').value = sunDay;
