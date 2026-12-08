@@ -1,1391 +1,1438 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ro">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ozana Park Residence · Ansamblu Nou &amp; Configurator Mobilare 3D</title>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "../three/build/three.module.js",
-      "three/addons/": "../three/examples/jsm/"
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ozana Park Residence · Ansamblu Nou 2026 &amp; Configurator 3D Mobilă</title>
+<style>
+  :root{
+    --bg:#0b0e14;
+    --glass:rgba(16,20,29,.78);
+    --border:rgba(255,255,255,.14);
+    --accent:#ffb703;
+    --accent-dark:#d99500;
+    --blue:#2563eb;
+    --green:#22c55e;
+    --text:#f1f5f9;
+    --muted:#9fb0c8;
+    --shadow:0 14px 40px rgba(0,0,0,.48);
   }
-  </script>
-  <style>
-    :root {
-      --bg: #eef2f6;
-      --surface: rgba(255, 255, 255, 0.90);
-      --surface-solid: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --border: rgba(17, 24, 39, 0.09);
-      --shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
-      --accent: #f59e0b;
-      --accent-ink: #111827;
-      --emerald: #059669;
-      --radius: 16px;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text);
-    }
-    #canvasWrap {
-      position: fixed; inset: 0; z-index: 1; cursor: grab;
-    }
-    #canvasWrap.dragging { cursor: grabbing; }
-    #canvasWrap.walk { cursor: crosshair; }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+  button,a{font-family:inherit}
 
-    /* Top Chrome */
-    .topbar {
-      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      pointer-events: none;
-    }
-    .topbar > * { pointer-events: auto; }
-    .pill-group {
-      display: flex; align-items: center; gap: 6px; padding: 5px;
-      background: var(--surface); backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow);
-    }
-    .btn-pill {
-      appearance: none; border: 0; background: transparent; color: var(--text);
-      font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      text-decoration: none; white-space: nowrap; transition: all .16s ease;
-    }
-    .btn-pill:hover { background: rgba(17, 24, 39, 0.06); }
-    .btn-pill.active { background: #111827; color: #fff; }
-    .btn-pill.accent { background: var(--accent); color: var(--accent-ink); }
-    .btn-pill.accent:hover { filter: brightness(0.96); }
-    .btn-pill.whatsapp { background: #16a34a; color: #fff; }
-    .btn-pill.whatsapp:hover { background: #15803d; }
-    .brand-tag {
-      padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--text);
-      display: flex; align-items: center; gap: 8px; white-space: nowrap;
-    }
-    .brand-dot {
-      width: 9px; height: 9px; border-radius: 50%; background: var(--emerald);
-      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
-    }
+  #canvasWrap{position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
+  canvas{display:block;width:100%;height:100%}
 
-    /* Left Drawer */
-    .drawer {
-      position: fixed; top: 74px; left: 14px; bottom: 14px; width: 344px; z-index: 15;
-      background: var(--surface); backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow);
-      display: flex; flex-direction: column; overflow: hidden;
-      transition: transform .24s ease;
-    }
-    .drawer.collapsed { transform: translateX(-370px); }
-    .drawer-head {
-      padding: 14px 16px 10px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .drawer-title { font-size: 14px; font-weight: 800; margin: 0; }
-    .drawer-sub { font-size: 11.5px; color: var(--muted); margin: 2px 0 0; }
-    .drawer-body {
-      flex: 1; overflow-y: auto; padding: 12px 14px 16px; display: flex;
-      flex-direction: column; gap: 12px;
-    }
-    .drawer-body::-webkit-scrollbar { width: 5px; }
-    .drawer-body::-webkit-scrollbar-thumb { background: rgba(17,24,39,0.16); border-radius: 4px; }
+  /* Top Floating Frosted-Glass Chrome */
+  .top-chrome{position:fixed;top:14px;left:14px;right:14px;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+  .top-chrome>*{pointer-events:auto}
+  .glass-pill{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:999px;box-shadow:var(--shadow);color:var(--text)}
 
-    .drawer-toggle {
-      position: fixed; top: 76px; left: 14px; z-index: 16; display: none;
-      border: 1px solid var(--border); background: var(--surface);
-      backdrop-filter: blur(12px); border-radius: 999px; padding: 8px 14px;
-      font-size: 12.5px; font-weight: 700; box-shadow: var(--shadow); cursor: pointer;
-    }
-    .drawer.collapsed + .drawer-toggle { display: inline-flex; align-items: center; gap: 6px; }
+  .left-pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .back-link{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;font-size:12.5px;font-weight:700;text-decoration:none;transition:all .15s;white-space:nowrap}
+  .back-link:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+  .brand-pill{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 14px}
+  .brand-title{font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+  .brand-badge{background:var(--accent);color:#111;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
 
-    .sec-label {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px;
-    }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip {
-      border: 1px solid var(--border); background: #fff; color: var(--text);
-      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600;
-      cursor: pointer; transition: all .14s ease;
-    }
-    .chip:hover { border-color: #111827; }
-    .chip.active { background: #111827; color: #fff; border-color: #111827; }
-    .chip.floor-btn { min-width: 40px; text-align: center; }
+  .nav-pill{display:flex;align-items:center;gap:4px;padding:4px}
+  .nav-pill button{background:transparent;border:0;color:#cbd5e1;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .nav-pill button:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .nav-pill button.active{background:#fff;color:#0f172a;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 
-    /* Unit cards */
-    .unit-list { display: flex; flex-direction: column; gap: 8px; }
-    .unit-card {
-      background: #fff; border: 1.5px solid var(--border); border-radius: 14px;
-      padding: 10px 12px; cursor: pointer; transition: all .15s ease;
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .unit-card:hover { border-color: #111827; transform: translateY(-1px); }
-    .unit-card.selected { border-color: var(--accent); background: #fffbeb; }
-    .unit-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .unit-name { font-size: 13px; font-weight: 700; }
-    .unit-price { font-size: 13px; font-weight: 800; color: #111827; }
-    .unit-meta { font-size: 11.5px; color: var(--muted); }
-    .badge {
-      font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
-    }
-    .badge.avail { background: #d1fae5; color: #065f46; }
-    .badge.res { background: #fef3c7; color: #92400e; }
-    .badge.sold { background: #fee2e2; color: #991b1b; }
-    .btn-full {
-      width: 100%; border: 0; border-radius: 12px; padding: 10px 14px;
-      font-size: 12.5px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: filter .15s;
-    }
-    .btn-full.primary { background: #111827; color: #fff; }
-    .btn-full.amber { background: var(--accent); color: #111827; }
-    .btn-full:hover { filter: brightness(0.94); }
+  .right-pills{display:flex;align-items:center;gap:6px}
+  .action-pill{padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;text-decoration:none;white-space:nowrap}
+  .action-pill:hover{border-color:rgba(255,183,3,.75);color:var(--accent)}
+  .action-pill.active{background:var(--accent);color:#111;border-color:var(--accent)}
+  .lang-pill{padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:.04em}
+  .lang-pill:hover{border-color:#fff}
 
-    /* Catalog grid */
-    .cat-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-    }
-    .cat-item {
-      background: #fff; border: 1px solid var(--border); border-radius: 12px;
-      padding: 8px 9px; cursor: pointer; text-align: left;
-      transition: all .14s ease; display: flex; flex-direction: column; gap: 3px;
-    }
-    .cat-item:hover { border-color: #111827; background: #f9fafb; transform: translateY(-1px); }
-    .cat-ico { font-size: 17px; line-height: 1; }
-    .cat-name { font-size: 11.5px; font-weight: 700; color: var(--text); }
-    .cat-price { font-size: 11px; color: var(--emerald); font-weight: 700; }
+  /* Left Frosted-Glass Drawers */
+  .drawer{position:fixed;top:74px;left:14px;width:308px;max-height:calc(100vh - 96px);z-index:35;display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;transition:width .2s}
+  .drawer.hidden{display:none}
+  .drawer.collapsed{width:auto}
+  .drawer.collapsed .d-body{display:none}
+  .d-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;border-bottom:1px solid rgba(255,255,255,.09)}
+  .d-head h3{margin:0;font-size:13.2px;display:flex;align-items:center;gap:6px}
+  .d-tag{background:rgba(255,183,3,.18);color:var(--accent);padding:2px 7px;border-radius:999px;font-size:10.8px;font-weight:800}
+  .mini-toggle{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mini-toggle:hover{border-color:var(--accent);color:var(--accent)}
+  .d-body{padding:11px 13px 13px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  .sec-lbl{font-size:10.8px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:2px 0 0}
 
-    /* Selected item toolbar */
-    .sel-bar {
-      background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 14px;
-      padding: 10px 12px; display: none; flex-direction: column; gap: 8px;
-    }
-    .sel-bar.visible { display: flex; }
-    .sel-head { display: flex; justify-content: space-between; align-items: center; }
-    .sel-name { font-size: 12.5px; font-weight: 800; }
-    .swatch-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-    .swatch {
-      width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff;
-      box-shadow: 0 0 0 1.5px rgba(17,24,39,0.2); cursor: pointer;
-    }
-    .swatch.active { box-shadow: 0 0 0 2.5px #111827; transform: scale(1.08); }
-    .sel-actions { display: flex; gap: 6px; }
-    .sel-btn {
-      flex: 1; border: 1px solid rgba(17,24,39,0.14); background: #fff;
-      border-radius: 9px; padding: 6px 8px; font-size: 11.5px; font-weight: 700;
-      cursor: pointer;
-    }
-    .sel-btn:hover { background: #f3f4f6; }
-    .sel-btn.danger { color: #b91c1c; border-color: rgba(185,28,28,0.25); }
+  /* Exterior Floor & Unit Controls */
+  .fl-bar{display:flex;gap:4px}
+  .fl-bar button{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;padding:6px 0;border-radius:9px;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .12s}
+  .fl-bar button:hover{border-color:var(--accent)}
+  .fl-bar button.active{background:var(--accent);color:#111;border-color:var(--accent)}
 
-    /* Budget footer */
-    .budget-box {
-      padding: 12px 14px; border-top: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.96); display: flex; flex-direction: column; gap: 6px;
-    }
-    .budget-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
-    .budget-total { font-size: 14.5px; font-weight: 800; color: #111827; }
+  .filter-pills{display:flex;flex-wrap:wrap;gap:5px}
+  .filter-pills button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#cbd5e1;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer}
+  .filter-pills button.active{background:#fff;color:#0f172a;border-color:#fff}
 
-    /* Floating hint bottom right */
-    .hud-hint {
-      position: fixed; right: 16px; bottom: 16px; z-index: 12;
-      background: var(--surface); backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 14px;
-      padding: 9px 13px; font-size: 12px; color: var(--text);
-      box-shadow: var(--shadow); max-width: 340px; line-height: 1.4;
-    }
-    .room-pills {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 14;
-      display: none; gap: 6px; padding: 5px;
-      background: var(--surface); backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow);
-    }
-    .room-pills.visible { display: flex; }
+  .unit-list{display:flex;flex-direction:column;gap:6px}
+  .unit-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.11);border-radius:12px;padding:8px 10px;cursor:pointer;transition:all .15s}
+  .unit-card:hover{border-color:rgba(255,183,3,.65);background:rgba(255,255,255,.08)}
+  .unit-card.sel{border-color:var(--accent);background:rgba(255,183,3,.12)}
+  .uc-top{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:3px}
+  .uc-sub{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted)}
+  .u-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 
-    @media (max-width: 820px) {
-      .topbar { flex-wrap: wrap; top: 8px; left: 8px; right: 8px; gap: 6px; }
-      .brand-tag { display: none; }
-      .btn-pill { font-size: 11.5px; padding: 7px 10px; }
-      .drawer {
-        top: auto; left: 8px; right: 8px; bottom: 8px; width: auto;
-        height: 46vh; border-radius: 18px;
-      }
-      .drawer.collapsed { transform: translateY(52vh); }
-      .drawer-toggle { top: auto; bottom: 14px; left: 12px; }
-      .hud-hint { display: none; }
-      .room-pills { bottom: calc(46vh + 16px); max-width: 94vw; overflow-x: auto; }
-    }
-  </style>
+  .cta-gold{width:100%;background:linear-gradient(135deg,#ffb703,#f59e0b);color:#111;border:0;border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(255,183,3,.28);transition:transform .12s,filter .12s;display:flex;align-items:center;justify-content:center;gap:6px}
+  .cta-gold:hover{filter:brightness(1.06);transform:translateY(-1px)}
+
+  /* Interior Configurator Controls */
+  .empty-banner{background:rgba(255,183,3,.12);border:1px dashed rgba(255,183,3,.5);color:#fde68a;border-radius:11px;padding:8px 10px;font-size:11.2px;line-height:1.38}
+  .preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .preset-grid button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;padding:7px 8px;border-radius:10px;font-size:11.2px;font-weight:700;cursor:pointer;transition:all .14s;text-align:left}
+  .preset-grid button:hover{border-color:var(--accent);color:#fff}
+  .preset-grid button.active{background:var(--accent);color:#111;border-color:var(--accent)}
+
+  .cat-list{display:flex;flex-direction:column;gap:5px}
+  .cat-item{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:6px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .cat-info{min-width:0}
+  .cat-name{font-size:11.8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cat-price{font-size:10.5px;color:var(--muted)}
+  .add-btn{background:rgba(255,183,3,.2);border:1px solid rgba(255,183,3,.55);color:var(--accent);border-radius:8px;padding:4px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .add-btn:hover{background:var(--accent);color:#111}
+
+  .swatch-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .fin-btn{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;padding:5px 6px;border-radius:8px;font-size:10.8px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+  .fin-btn.active{border-color:var(--accent);background:rgba(255,183,3,.16);color:#fff}
+  .dot-chip{width:11px;height:11px;border-radius:50%;border:1px solid rgba(255,255,255,.4);display:inline-block;flex-shrink:0}
+
+  /* Bottom Selected Item Floating Bar */
+  .sel-bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:40;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,183,3,.45);border-radius:999px;padding:7px 12px;display:none;align-items:center;gap:9px;box-shadow:var(--shadow);max-width:calc(100vw - 28px);flex-wrap:wrap;justify-content:center}
+  .sel-bar.vis{display:flex}
+  .sel-meta{font-size:12px;font-weight:700;white-space:nowrap;padding-right:4px;border-right:1px solid rgba(255,255,255,.15)}
+  .sel-meta span{color:var(--accent)}
+  .sb-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#f1f5f9;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .sb-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .sb-btn.del{background:rgba(220,38,38,.25);border-color:rgba(239,68,68,.55);color:#fecaca}
+  .sb-btn.del:hover{background:#dc2626;color:#fff}
+  .swatch-dot{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.45);cursor:pointer;transition:transform .12s}
+  .swatch-dot:hover,.swatch-dot.active{transform:scale(1.18);border-color:#fff}
+
+  /* Bottom-Right Live Budget Pill */
+  .budget-pill{position:fixed;bottom:16px;right:14px;z-index:35;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:16px;padding:9px 14px;box-shadow:var(--shadow);display:none;flex-direction:column;gap:2px;min-width:210px}
+  .budget-pill.vis{display:flex}
+  .bp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11.5px;color:var(--muted)}
+  .bp-main{font-size:14px;font-weight:800;color:var(--accent)}
+  .bp-sub{font-size:11px;color:#cbd5e1}
+
+  /* Floating Hint Pill */
+  .hint-pill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:25;background:rgba(13,17,24,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-size:11.5px;color:#dbe4f0;pointer-events:none;white-space:nowrap}
+  .hint-pill b{color:var(--accent)}
+
+  @media(max-width:768px){
+    .top-chrome{top:8px;left:8px;right:8px;gap:6px;flex-wrap:wrap}
+    .brand-pill{display:none}
+    .nav-pill{position:fixed;bottom:8px;left:8px;right:8px;top:auto;z-index:55;justify-content:center;padding:4px}
+    .nav-pill button{padding:7px 10px;font-size:11.5px}
+    .drawer{top:56px;left:8px;width:calc(100vw - 16px);max-height:calc(100vh - 150px)}
+    .drawer.collapsed{width:auto}
+    .budget-pill{bottom:62px;right:8px;padding:7px 11px;min-width:170px}
+    .sel-bar{bottom:118px;border-radius:16px;padding:6px 9px}
+    .hint-pill{display:none}
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./three/build/three.module.js", "three/addons/": "./three/examples/jsm/" } }
+</script>
 </head>
 <body>
-  <div id="canvasWrap"></div>
 
-  <header class="topbar">
-    <div class="pill-group">
-      <a class="btn-pill" id="btnBackOzana" href="./">← Apartament Ozana</a>
-      <div class="brand-tag">
-        <span class="brand-dot"></span>
-        <span>Ozana Park Residence · 2026</span>
-      </div>
+<div id="canvasWrap"></div>
+
+<header class="top-chrome">
+  <div class="left-pills">
+    <a class="glass-pill back-link" href="./" id="backOzana" data-ro="← Apartament Ozana" data-en="← Ozana Apartment">← Apartament Ozana</a>
+    <div class="glass-pill brand-pill">
+      <span class="brand-title" data-ro="Ozana Park Residence · 2026" data-en="Ozana Park Residence · 2026">Ozana Park Residence · 2026</span>
+      <span class="brand-badge" data-ro="Ansamblu Nou P+6E" data-en="New P+6E Complex">Ansamblu Nou P+6E</span>
     </div>
-
-    <div class="pill-group" role="tablist">
-      <button class="btn-pill active" id="tabExterior" data-mode="exterior">🏢 Ansamblu &amp; Etaje</button>
-      <button class="btn-pill" id="tabInterior" data-mode="interior">🛋️ Configurator Apartament Gol (76 m²)</button>
-    </div>
-
-    <div class="pill-group">
-      <button class="btn-pill" id="btnCamToggle" style="display:none;">🚶 Plimbă-te 16mm</button>
-      <button class="btn-pill" id="btnLang">RO</button>
-      <a class="btn-pill whatsapp" id="btnWa" target="_blank" rel="noopener"
-         href="https://wa.me/40773868325?text=Bun%C4%83%20ziua!%20Sunt%20interesat%20de%20Ansamblul%20Ozana%20Park%20Residence%20%C8%99i%20configuratorul%203D.">💬 WhatsApp</a>
-    </div>
-  </header>
-
-  <aside class="drawer" id="mainDrawer">
-    <div class="drawer-head">
-      <div>
-        <h1 class="drawer-title" id="drawerTitle">Ansamblu Ozana Park · P+6E</h1>
-        <p class="drawer-sub" id="drawerSub">Selectează etajul și mobilează live un apartament gol</p>
-      </div>
-      <button class="chip" id="btnCollapse" title="Ascunde panoul">✕</button>
-    </div>
-
-    <!-- EXTERIOR PANEL -->
-    <div class="drawer-body" id="panelExterior">
-      <div>
-        <div class="sec-label" id="lblFloor">Etaj bloc (Highlight 3D în timp real)</div>
-        <div class="chip-row" id="floorChips"></div>
-      </div>
-
-      <div>
-        <div class="sec-label" id="lblFilter">Filtru tip apartament</div>
-        <div class="chip-row" id="filterChips">
-          <button class="chip active" data-filter="all">Toate (14)</button>
-          <button class="chip" data-filter="avail">Disponibile</button>
-          <button class="chip" data-filter="2cam">2 Cam</button>
-          <button class="chip" data-filter="3cam">3 Cam</button>
-          <button class="chip" data-filter="pent">Penthouse</button>
-        </div>
-      </div>
-
-      <div class="unit-list" id="unitList"></div>
-    </div>
-
-    <!-- INTERIOR CONFIGURATOR PANEL -->
-    <div class="drawer-body" id="panelInterior" style="display:none;">
-      <div>
-        <div class="sec-label" id="lblPresets">1. Presete amenajare (1-click)</div>
-        <div class="chip-row" id="presetChips">
-          <button class="chip" data-preset="empty">🧹 Gol (La cheie)</button>
-          <button class="chip active" data-preset="scandi">✨ Scandinav</button>
-          <button class="chip" data-preset="luxury">🖤 Modern Luxury</button>
-          <button class="chip" data-preset="family">👨‍👩‍👧 Family + Birou</button>
-        </div>
-      </div>
-
-      <div class="sel-bar" id="selBar">
-        <div class="sel-head">
-          <span class="sel-name" id="selName">Piesă selectată</span>
-          <span style="font-size:11px;color:#92400e;font-weight:700;" id="selPriceTag">0 €</span>
-        </div>
-        <div class="swatch-row" id="selSwatches"></div>
-        <div class="sel-actions">
-          <button class="sel-btn" id="btnRotate">↻ Rotește 45° (R)</button>
-          <button class="sel-btn danger" id="btnDelete">🗑️ Șterge</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="sec-label" id="lblCatalog">2. Adaugă mobilier 3D (click pe piesă)</div>
-        <div class="cat-grid" id="catalogGrid"></div>
-      </div>
-
-      <div>
-        <div class="sec-label" id="lblFinishes">3. Pardoseală &amp; Pereți apartament</div>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="swatch-row">
-            <span style="font-size:11.5px;font-weight:600;min-width:74px;" id="lblFloorMat">Parchet:</span>
-            <button class="chip active" data-floor="oak">Stejar</button>
-            <button class="chip" data-floor="walnut">Nuc</button>
-            <button class="chip" data-floor="marble">Travertin</button>
-          </div>
-          <div class="swatch-row">
-            <span style="font-size:11.5px;font-weight:600;min-width:74px;" id="lblWallMat">Pereți:</span>
-            <button class="chip active" data-wall="warm">Alb Cald</button>
-            <button class="chip" data-wall="greige">Greige</button>
-            <button class="chip" data-wall="sage">Salvie</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="budget-box" id="budgetBox">
-      <div class="budget-row">
-        <span id="lblFurnishCount">Mobilier configurat (0 piese)</span>
-        <strong id="valFurnish">0 €</strong>
-      </div>
-      <div class="budget-row">
-        <span id="lblAptBase">Apartament 3 Camere (76 m² + Terasă 8 m²)</span>
-        <strong>132.000 €</strong>
-      </div>
-      <div class="budget-row budget-total">
-        <span id="lblTotalEst">Total estimat la cheie</span>
-        <span id="valTotal">132.000 €</span>
-      </div>
-      <button class="btn-full amber" id="btnEnterApt">🛋️ Mobilează acest apartament gol →</button>
-    </div>
-  </aside>
-
-  <button class="drawer-toggle" id="btnOpenDrawer">☰ Panou Ansamblu &amp; Mobilă</button>
-
-  <div class="room-pills" id="roomPills">
-    <button class="btn-pill" data-room="overview">🏠 Vedere Ansamblu Apt</button>
-    <button class="btn-pill" data-room="living">🛋️ Living &amp; Bucătărie</button>
-    <button class="btn-pill" data-room="bedroom">🛏️ Dormitor Matrimonial</button>
-    <button class="btn-pill" data-room="office">💻 Birou / Cameră 2</button>
   </div>
 
-  <div class="hud-hint" id="hudHint">
-    <b>Ansamblu Ozana Park P+6E:</b> Rotește clădirea cu mouse-ul, selectează un etaj din stânga sau apasă <b>Configurator Apartament Gol</b> pentru a mobila apartamentul de 76 m².
+  <nav class="glass-pill nav-pill" role="tablist">
+    <button id="tabExterior" class="active" data-ro="🏢 Ansamblu &amp; Etaje" data-en="🏢 Complex &amp; Floors">🏢 Ansamblu &amp; Etaje</button>
+    <button id="tabInterior" data-ro="🛋️ Configurator Apartament Gol (76 m²)" data-en="🛋️ Empty 76 m² Configurator">🛋️ Configurator Apartament Gol (76 m²)</button>
+  </nav>
+
+  <div class="right-pills">
+    <button class="glass-pill action-pill" id="btnWalk16" style="display:none" data-ro="🚶 Plimbă-te 16mm" data-en="🚶 Walk 16mm">🚶 Plimbă-te 16mm</button>
+    <button class="glass-pill lang-pill" id="btnLang">RO</button>
+    <a class="glass-pill action-pill" href="https://wa.me/40773868325?text=Buna%20George%2C%20sunt%20interesat%20de%20turul%203D%20si%20configuratorul%20de%20apartamente." target="_blank" rel="noopener">💬 WhatsApp</a>
   </div>
+</header>
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+<!-- Mode 1 Drawer: Exterior Complex & Floor Availability -->
+<aside class="drawer" id="extDrawer">
+  <div class="d-head">
+    <h3><span data-ro="🏢 Etaje &amp; Unități" data-en="🏢 Floors &amp; Units">🏢 Etaje &amp; Unități</span> <span class="d-tag" id="extFloorTag">Etaj 3</span></h3>
+    <button class="mini-toggle" id="extToggle">▾ Ascunde</button>
+  </div>
+  <div class="d-body">
+    <div class="sec-lbl" data-ro="Selectează etajul (evidențiere 3D)" data-en="Select Floor (3D Highlight)">Selectează etajul (evidențiere 3D)</div>
+    <div class="fl-bar" id="extFloorBar">
+      <button data-fl="0">P</button>
+      <button data-fl="1">E1</button>
+      <button data-fl="2">E2</button>
+      <button data-fl="3" class="active">E3</button>
+      <button data-fl="4">E4</button>
+      <button data-fl="5">E5</button>
+      <button data-fl="6">E6</button>
+    </div>
 
-    // ---------------------------------------------------------
-    // 1. State & Bilingual Dictionary
-    // ---------------------------------------------------------
-    let lang = 'ro';
-    let appMode = 'exterior'; // 'exterior' | 'interior'
-    let camMode = 'orbit';    // 'orbit' | 'walk'
-    let selectedFloor = 3;
-    let unitFilter = 'all';
-    let selectedUnitId = 'A302';
-    let floorStyle = 'oak';
-    let wallStyle = 'warm';
+    <div class="sec-lbl" data-ro="Filtre apartamente" data-en="Filter Units">Filtre apartamente</div>
+    <div class="filter-pills" id="extFilters">
+      <button class="active" data-flt="all" data-ro="Toate" data-en="All">Toate</button>
+      <button data-flt="avail" data-ro="Disponibile" data-en="Available">Disponibile</button>
+      <button data-flt="2cam" data-ro="2 Cam" data-en="2 Rooms">2 Cam</button>
+      <button data-flt="3cam" data-ro="3 Cam" data-en="3 Rooms">3 Cam</button>
+      <button data-flt="ph" data-ro="Penthouse" data-en="Penthouse">Penthouse</button>
+    </div>
 
-    const I18N = {
-      ro: {
-        back: '← Apartament Ozana',
-        tabExt: '🏢 Ansamblu & Etaje',
-        tabInt: '🛋️ Configurator Apartament Gol (76 m²)',
-        camWalk: '🚶 Plimbă-te 16mm',
-        camOrbit: '📐 Machetă 3D',
-        extTitle: 'Ansamblu Ozana Park · P+6E',
-        extSub: 'Selectează etajul și mobilează live un apartament gol',
-        intTitle: 'Configurator Mobilare 3D · 76 m²',
-        intSub: 'Click pe mobilă ca să selectezi, trage pe podea, R = rotește',
-        btnEnter: '🛋️ Mobilează acest apartament gol →',
-        btnSendWa: '📩 Trimite configurația pe WhatsApp',
-        hintExt: '<b>Ansamblu Ozana Park P+6E:</b> Rotește clădirea cu mouse-ul, alege un etaj din stânga sau treci în <b>Configurator Apartament Gol</b>.',
-        hintInt: '<b>Mod Configurator:</b> Click pe o piesă 3D pentru mutare (trage pe podea), rotire (<code>R</code>) sau schimbare culoare. Apasă <b>🚶 Plimbă-te 16mm</b> pentru tur wide-angle.',
-        hintWalk: '<b>Plimbare 16mm (84° Wide):</b> Folosește <b>WASD / Săgeți</b> ca să mergi prin apartamentul mobilat de tine și trage cu mouse-ul pentru privire 360°.',
-      },
-      en: {
-        back: '← Ozana Apartment',
-        tabExt: '🏢 Complex & Floors',
-        tabInt: '🛋️ Empty Apartment 3D Configurator (76 m²)',
-        camWalk: '🚶 Walk 16mm',
-        camOrbit: '📐 3D Model',
-        extTitle: 'Ozana Park Residence · G+6F',
-        extSub: 'Pick a floor and furnish an empty 3-room apartment live',
-        intTitle: '3D Furniture Configurator · 76 m²',
-        intSub: 'Click furniture to select, drag on floor, press R to rotate',
-        btnEnter: '🛋️ Furnish this empty apartment →',
-        btnSendWa: '📩 Send layout via WhatsApp',
-        hintExt: '<b>Ozana Park G+6F:</b> Orbit the building, pick any floor on the left, or switch to the <b>Empty Apartment 3D Configurator</b>.',
-        hintInt: '<b>Configurator Mode:</b> Click any 3D piece to drag across the floor, rotate (<code>R</code>), or recolor. Switch to <b>🚶 Walk 16mm</b> to walk inside.',
-        hintWalk: '<b>16mm Walk (84° Wide):</b> Use <b>WASD / Arrow keys</b> to walk through your custom-furnished apartment and drag mouse to look around.',
-      }
-    };
+    <div class="unit-list" id="unitList"></div>
 
-    const UNITS = [
-      { id: 'A001', floor: 0, type: '2cam', rooms: '2 Camere + Grădină 24m²', area: '58 m²', orient: 'Sud · Curte interioară', price: 98500, status: 'avail' },
-      { id: 'A101', floor: 1, type: '2cam', rooms: '2 Camere · Tip A', area: '56 m²', orient: 'Est · Lumină dimineața', price: 96000, status: 'sold' },
-      { id: 'A102', floor: 1, type: '3cam', rooms: '3 Camere · Open Space', area: '76 m²', orient: 'Sud-Vest · Parc', price: 127500, status: 'avail' },
-      { id: 'A201', floor: 2, type: '2cam', rooms: '2 Camere · Tip B', area: '58 m²', orient: 'Vest · Apus', price: 99500, status: 'avail' },
-      { id: 'A202', floor: 2, type: '3cam', rooms: '3 Camere · Decomandat', area: '76 m²', orient: 'Sud · Soare tot parcursul zilei', price: 129500, status: 'res' },
-      { id: 'A301', floor: 3, type: '2cam', rooms: '2 Camere · Balcon larg', area: '59 m²', orient: 'Est', price: 102000, status: 'avail' },
-      { id: 'A302', floor: 3, type: '3cam', rooms: '3 Camere + Terasă 8m² ★', area: '76 m²', orient: 'Sud-Vest · Vedere liberă', price: 132000, status: 'avail' },
-      { id: 'A401', floor: 4, type: '3cam', rooms: '3 Camere · Etaj Mediu', area: '78 m²', orient: 'Sud', price: 136000, status: 'avail' },
-      { id: 'A402', floor: 4, type: '2cam', rooms: '2 Camere · Studio Plus', area: '57 m²', orient: 'Nord-Est', price: 103500, status: 'sold' },
-      { id: 'A501', floor: 5, type: '3cam', rooms: '3 Camere Panoramic', area: '80 m²', orient: 'Sud-Vest', price: 144000, status: 'avail' },
-      { id: 'A502', floor: 5, type: '2cam', rooms: '2 Camere Panoramic', area: '60 m²', orient: 'Est', price: 109000, status: 'res' },
-      { id: 'P601', floor: 6, type: 'pent', rooms: 'Penthouse 4 Cam + Terasă 34m²', area: '112 m²', orient: '360° Sud-Vest', price: 215000, status: 'avail' },
-      { id: 'P602', floor: 6, type: 'pent', rooms: 'Penthouse 3 Cam + Terasă 22m²', area: '88 m²', orient: 'Sud-Est', price: 168000, status: 'avail' },
-      { id: 'A002', floor: 0, type: '3cam', rooms: '3 Camere + Curte 30m²', area: '76 m²', orient: 'Sud-Est', price: 134000, status: 'avail' },
-    ];
+    <button class="cta-gold" id="btnEnterApt" data-ro="🛋️ Intră &amp; Mobilează Apartamentul Gol" data-en="🛋️ Enter &amp; Furnish Empty Apartment">🛋️ Intră &amp; Mobilează Apartamentul Gol</button>
+  </div>
+</aside>
 
-    const CATALOG = [
-      { type: 'sofa',     icon: '🛋️', name: 'Canapea Colțar L',       nameEn: 'L-Shaped Sofa',       price: 1450, defaultColor: 0xd8cfc2 },
-      { type: 'coffee',   icon: '☕', name: 'Măsuță + Covor',         nameEn: 'Coffee Table + Rug',  price: 420,  defaultColor: 0xc29b61 },
-      { type: 'tv',       icon: '📺', name: 'Comodă + Smart TV',      nameEn: 'TV Console + OLED',   price: 1150, defaultColor: 0x3b3a38 },
-      { type: 'dining',   icon: '🍽️', name: 'Masă Dining + 4 Scaune', nameEn: 'Dining Table + 4',    price: 890,  defaultColor: 0xb08968 },
-      { type: 'kitchen',  icon: '🍳', name: 'Bucătărie + Insulă',     nameEn: 'Kitchen + Island',    price: 3200, defaultColor: 0xeae6df },
-      { type: 'bed',      icon: '🛏️', name: 'Pat Matrimonial',        nameEn: 'Queen Bed + Tables',  price: 1350, defaultColor: 0x9ca3af },
-      { type: 'wardrobe', icon: '🚪', name: 'Șifonier Dressing',      nameEn: 'Sliding Wardrobe',    price: 1100, defaultColor: 0xf3f4f6 },
-      { type: 'desk',     icon: '💻', name: 'Birou Office + Scaun',   nameEn: 'Home Office Desk',    price: 580,  defaultColor: 0x8d6e63 },
-      { type: 'plant',    icon: '🪴', name: 'Plantă Ficus Mare',      nameEn: 'Large Fiddle Plant',  price: 120,  defaultColor: 0x2e7d32 },
-      { type: 'lamp',     icon: '💡', name: 'Lampadar Arc',           nameEn: 'Arc Floor Lamp',      price: 210,  defaultColor: 0xd97706 },
-    ];
+<!-- Mode 2 Drawer: Interior Empty Apartment & Furniture Configurator -->
+<aside class="drawer hidden" id="intDrawer">
+  <div class="d-head">
+    <h3><span id="intUnitTitle">Ap. 302 · 76 m²</span> <span class="d-tag" data-ro="Personalizabil" data-en="Customizable">Personalizabil</span></h3>
+    <button class="mini-toggle" id="intToggle">▾ Ascunde</button>
+  </div>
+  <div class="d-body">
+    <div class="empty-banner" id="emptyBanner" data-ro="Apartament gol la cheie — alege un stil rapid sau adaugă piese de mobilier și mută-le liber pe podea." data-en="Empty developer shell — pick a quick preset or add 3D furniture pieces and drag them across the floor.">
+      Apartament gol la cheie — alege un stil rapid sau adaugă piese de mobilier și mută-le liber pe podea.
+    </div>
 
-    const SWATCHES = [
-      { name: 'Bej Cald',  hex: 0xd8cfc2 },
-      { name: 'Antracit',  hex: 0x374151 },
-      { name: 'Salvie',    hex: 0x6b8e78 },
-      { name: 'Petrol',    hex: 0x265c6b },
-      { name: 'Stejar',    hex: 0xc29b61 },
-      { name: 'Nuc Închis',hex: 0x5c3d2e },
-    ];
+    <div class="sec-lbl" data-ro="Stiluri rapide 1-Click" data-en="1-Click Presets">Stiluri rapide 1-Click</div>
+    <div class="preset-grid" id="presetGrid">
+      <button class="active" data-preset="empty">🧹 Gol (La cheie)</button>
+      <button data-preset="scandi">✨ Scandinav</button>
+      <button data-preset="luxury">🖤 Modern Luxury</button>
+      <button data-preset="family">👨‍👩‍👧 Family + Birou</button>
+    </div>
 
-    const PRESETS = {
-      empty: [],
-      scandi: [
-        { type: 'kitchen',  x: 3.15, z: -2.75, rot: 0,           color: 0xf1efe9 },
-        { type: 'dining',   x: 2.35, z: -0.75, rot: 0,           color: 0xc9a87c },
-        { type: 'sofa',     x: -0.45,z: -1.65, rot: Math.PI / 2, color: 0xd8cfc2 },
-        { type: 'coffee',   x: 0.45, z: -1.65, rot: 0,           color: 0xc9a87c },
-        { type: 'tv',       x: 0.45, z: -3.28, rot: 0,           color: 0xe5e0d8 },
-        { type: 'lamp',     x: -1.30,z: -2.95, rot: 0,           color: 0xd4a373 },
-        { type: 'plant',    x: 4.35, z: 1.15,  rot: 0,           color: 0x2e7d32 },
-        { type: 'bed',      x: -2.95,z: 1.90,  rot: Math.PI,     color: 0xd8cfc2 },
-        { type: 'wardrobe', x: -4.42,z: 1.85,  rot: Math.PI / 2, color: 0xf3f4f6 },
-        { type: 'desk',     x: 2.60, z: 2.75,  rot: Math.PI,     color: 0xc9a87c },
-      ],
-      luxury: [
-        { type: 'kitchen',  x: 3.15, z: -2.75, rot: 0,           color: 0x27272a },
-        { type: 'dining',   x: 2.35, z: -0.75, rot: 0,           color: 0x5c3d2e },
-        { type: 'sofa',     x: -0.45,z: -1.65, rot: Math.PI / 2, color: 0x374151 },
-        { type: 'coffee',   x: 0.45, z: -1.65, rot: 0,           color: 0x5c3d2e },
-        { type: 'tv',       x: 0.45, z: -3.28, rot: 0,           color: 0x18181b },
-        { type: 'lamp',     x: -1.30,z: -2.95, rot: 0,           color: 0xd97706 },
-        { type: 'plant',    x: 4.35, z: 1.15,  rot: 0,           color: 0x1b5e20 },
-        { type: 'bed',      x: -2.95,z: 1.90,  rot: Math.PI,     color: 0x265c6b },
-        { type: 'wardrobe', x: -4.42,z: 1.85,  rot: Math.PI / 2, color: 0x374151 },
-        { type: 'desk',     x: 2.60, z: 2.75,  rot: Math.PI,     color: 0x5c3d2e },
-      ],
-      family: [
-        { type: 'kitchen',  x: 3.15, z: -2.75, rot: 0,           color: 0xeae6df },
-        { type: 'dining',   x: 2.35, z: -0.75, rot: 0,           color: 0xb08968 },
-        { type: 'sofa',     x: -0.45,z: -1.65, rot: Math.PI / 2, color: 0x6b8e78 },
-        { type: 'coffee',   x: 0.45, z: -1.65, rot: 0,           color: 0xc29b61 },
-        { type: 'tv',       x: 0.45, z: -3.28, rot: 0,           color: 0x3b3a38 },
-        { type: 'plant',    x: 4.35, z: 1.15,  rot: 0,           color: 0x2e7d32 },
-        { type: 'plant',    x: -1.25,z: -3.05, rot: 0,           color: 0x2e7d32 },
-        { type: 'bed',      x: -2.95,z: 1.90,  rot: Math.PI,     color: 0x9ca3af },
-        { type: 'wardrobe', x: -4.42,z: 1.85,  rot: Math.PI / 2, color: 0xf3f4f6 },
-        { type: 'bed',      x: 3.45, z: 2.15,  rot: -Math.PI/2,  color: 0x6b8e78 },
-        { type: 'desk',     x: 1.15, z: 2.85,  rot: Math.PI,     color: 0xc29b61 },
-      ],
-    };
+    <div class="sec-lbl" data-ro="Catalog Mobilier 3D" data-en="3D Furniture Catalog">Catalog Mobilier 3D</div>
+    <div class="cat-list" id="catList"></div>
 
-    // ---------------------------------------------------------
-    // 2. Three.js Renderer, Scene & Lighting
-    // ---------------------------------------------------------
-    const wrap = document.getElementById('canvasWrap');
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
-    wrap.appendChild(renderer.domElement);
+    <div class="sec-lbl" data-ro="Pardoseală Apartament" data-en="Apartment Flooring">Pardoseală Apartament</div>
+    <div class="swatch-row" id="floorFinRow">
+      <button class="fin-btn active" data-floor="oak"><span class="dot-chip" style="background:#c59b6d"></span>Stejar</button>
+      <button class="fin-btn" data-floor="walnut"><span class="dot-chip" style="background:#6e4b32"></span>Nuc</button>
+      <button class="fin-btn" data-floor="travertine"><span class="dot-chip" style="background:#ddd3c2"></span>Travertin</button>
+    </div>
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xeaf0f6);
-    scene.fog = new THREE.Fog(0xeaf0f6, 75, 190);
+    <div class="sec-lbl" data-ro="Culoare Pereți" data-en="Wall Paint">Culoare Pereți</div>
+    <div class="swatch-row" id="wallFinRow">
+      <button class="fin-btn active" data-wall="warm"><span class="dot-chip" style="background:#f5f2eb"></span>Alb Cald</button>
+      <button class="fin-btn" data-wall="greige"><span class="dot-chip" style="background:#ded8ce"></span>Greige</button>
+      <button class="fin-btn" data-wall="sage"><span class="dot-chip" style="background:#d6dfd6"></span>Salvie</button>
+    </div>
+  </div>
+</aside>
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 300);
-    camera.position.set(22, 16, 26);
+<!-- Selected Furniture Item Bar -->
+<div class="sel-bar" id="selBar">
+  <div class="sel-meta" id="selMeta">Canapea · <span>1.450 €</span></div>
+  <button class="sb-btn" id="btnRotate" title="Rotește 45° (R)">↻ 45°</button>
+  <div class="swatch-row" id="itemSwatches"></div>
+  <button class="sb-btn" id="btnDup">📋 Duplică</button>
+  <button class="sb-btn del" id="btnDel" title="Șterge (Del)">🗑️</button>
+</div>
 
-    const orbit = new OrbitControls(camera, renderer.domElement);
-    orbit.enableDamping = true;
-    orbit.dampingFactor = 0.07;
-    orbit.maxPolarAngle = Math.PI * 0.485;
-    orbit.minDistance = 4;
-    orbit.maxDistance = 85;
-    orbit.target.set(0, 6.5, 0);
+<!-- Live Budget Pill -->
+<div class="budget-pill" id="budgetPill">
+  <div class="bp-top"><span id="bpCountLabel">Piese: 0</span><span id="bpAptPrice">Ap: 132.000 €</span></div>
+  <div class="bp-main" id="bpFurnCost">Mobilare: 0 €</div>
+  <div class="bp-sub" id="bpTotalCost">Total estimat: 132.000 €</div>
+</div>
 
-    // Lights
-    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0xcbd5e1, 0.85);
-    scene.add(hemiLight);
+<!-- Context Hint Pill -->
+<div class="hint-pill" id="hintPill">
+  <b>Ansamblu 3D:</b> Trage pentru rotire · Scroll pentru zoom · Click pe etaj pentru unități
+</div>
 
-    const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.45);
-    sunLight.position.set(20, 32, 18);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 95;
-    const dShadow = 28;
-    sunLight.shadow.camera.left = -dShadow;
-    sunLight.shadow.camera.right = dShadow;
-    sunLight.shadow.camera.top = dShadow;
-    sunLight.shadow.camera.bottom = -dShadow;
-    sunLight.shadow.bias = -0.0005;
-    scene.add(sunLight);
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.42);
-    fillLight.position.set(-16, 12, -14);
-    scene.add(fillLight);
+/* ---------- Global App State ---------- */
+let lang = 'ro';
+let mode = 'exterior'; // 'exterior' | 'interior'
+let walkMode = false;
+let selectedFloor = 3;
+let unitFilter = 'all';
+let selectedUnit = null;
+let selectedFurniture = null;
+let isDraggingItem = false;
+let dragPlaneOffset = new THREE.Vector3();
 
-    // ---------------------------------------------------------
-    // 3. Mode 1: Exterior P+6E Residential Complex (Ozana Park)
-    // ---------------------------------------------------------
-    const exteriorGroup = new THREE.Group();
-    scene.add(exteriorGroup);
+const SWATCH_COLORS = [
+  { name: 'Bej', hex: '#d6c7b2' },
+  { name: 'Antracit', hex: '#2d3138' },
+  { name: 'Salvie', hex: '#7d9684' },
+  { name: 'Petrol', hex: '#2c5568' },
+  { name: 'Stejar', hex: '#c59b6d' },
+  { name: 'Nuc', hex: '#6e4b32' }
+];
 
-    let extHighlightBand = null;
-    function buildExteriorComplex() {
-      // Ground & Courtyard
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(160, 160),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.92 })
+const FURNITURE_CATALOG = [
+  { id: 'sofa', nameRo: 'Canapea Colțar L', nameEn: 'L-Shaped Corner Sofa', price: 1450, defPos: [-2.4, 1.15], defRot: 0, defColor: '#d6c7b2' },
+  { id: 'table_rug', nameRo: 'Măsuță + Covor', nameEn: 'Coffee Table + Rug', price: 420, defPos: [-1.85, 0.25], defRot: 0, defColor: '#c59b6d' },
+  { id: 'tv_unit', nameRo: 'Comodă + Smart TV 65"', nameEn: 'Media Console + 65" TV', price: 1150, defPos: [-1.85, -1.05], defRot: 0, defColor: '#2d3138' },
+  { id: 'dining', nameRo: 'Masă Dining + 4 Scaune', nameEn: 'Dining Table + 4 Chairs', price: 890, defPos: [-0.35, -2.55], defRot: 0, defColor: '#c59b6d' },
+  { id: 'kitchen', nameRo: 'Bucătărie + Insulă', nameEn: 'Kitchen + Island', price: 3200, defPos: [-1.7, -3.25], defRot: 0, defColor: '#f3f0ea' },
+  { id: 'bed', nameRo: 'Pat Matrimonial + Noptiere', nameEn: 'Double Bed + Nightstands', price: 1350, defPos: [3.45, -2.0], defRot: -Math.PI / 2, defColor: '#d6c7b2' },
+  { id: 'wardrobe', nameRo: 'Șifonier Dressing 2.2m', nameEn: 'Wardrobe 2.2m', price: 1100, defPos: [1.35, -3.38], defRot: 0, defColor: '#c59b6d' },
+  { id: 'desk', nameRo: 'Birou Home Office + Scaun', nameEn: 'Home Office Desk + Chair', price: 580, defPos: [3.65, 1.3], defRot: -Math.PI / 2, defColor: '#c59b6d' },
+  { id: 'plant', nameRo: 'Plantă Ficus', nameEn: 'Ficus Indoor Plant', price: 120, defPos: [-4.35, 2.05], defRot: 0, defColor: '#3f7d4c' },
+  { id: 'lamp', nameRo: 'Lampadar Arc', nameEn: 'Arc Floor Lamp', price: 210, defPos: [-4.15, 0.95], defRot: 0, defColor: '#2d3138' }
+];
+
+const COMPLEX_UNITS = [];
+(function buildUnitsData() {
+  const layouts = [
+    { suffix: '01', type: '2cam', rooms: 2, usable: 56, terrace: 7, orient: 'E / S', base: 98500 },
+    { suffix: '02', type: '3cam', rooms: 3, usable: 76, terrace: 10, orient: 'S / V', base: 126000 },
+    { suffix: '03', type: '3cam', rooms: 3, usable: 79, terrace: 11, orient: 'S / E', base: 132000 },
+    { suffix: '04', type: '2cam', rooms: 2, usable: 58, terrace: 6, orient: 'V / N', base: 101000 }
+  ];
+  for (let fl = 0; fl <= 6; fl++) {
+    if (fl === 6) {
+      COMPLEX_UNITS.push(
+        { id: '601', floor: 6, type: 'ph', rooms: 4, usable: 112, terrace: 34, orient: 'S / E / V', status: 'avail', price: 229000 },
+        { id: '602', floor: 6, type: 'ph', rooms: 3, usable: 92, terrace: 26, orient: 'S / V', status: 'reserved', price: 186000 }
       );
-      ground.rotation.x = -Math.PI / 2;
-      ground.receiveShadow = true;
-      exteriorGroup.add(ground);
-
-      // Asphalt avenue + pedestrian plaza
-      const road = new THREE.Mesh(
-        new THREE.BoxGeometry(80, 0.06, 9.5),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
-      );
-      road.position.set(0, 0.03, 17);
-      road.receiveShadow = true;
-      exteriorGroup.add(road);
-
-      const plaza = new THREE.Mesh(
-        new THREE.BoxGeometry(30, 0.10, 22),
-        new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.88 })
-      );
-      plaza.position.set(0, 0.05, 0);
-      plaza.receiveShadow = true;
-      exteriorGroup.add(plaza);
-
-      // Landscaped park lawn
-      const lawn = new THREE.Mesh(
-        new THREE.BoxGeometry(22, 0.14, 7.5),
-        new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.9 })
-      );
-      lawn.position.set(0, 0.07, 8.2);
-      lawn.receiveShadow = true;
-      exteriorGroup.add(lawn);
-
-      // Main P+6E Building (7 levels total: 0..6, floor height = 3.1m)
-      const W = 21.6, D = 11.4, H_FLOOR = 3.1;
-      const whiteFacade = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 });
-      const darkFacade  = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
-      const woodSoffit  = new THREE.MeshStandardMaterial({ color: 0xb08968, roughness: 0.7 });
-      const glassMat    = new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.62 });
-      const railGlass   = new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.1, metalness: 0.25, transparent: true, opacity: 0.45 });
-
-      for (let f = 0; f < 7; f++) {
-        const y0 = f * H_FLOOR + 0.12;
-        const inset = f === 6 ? 1.8 : 0; // Penthouse setback
-        const fw = W - inset * 2;
-        const fd = D - inset * 1.4;
-
-        // Core volume
-        const body = new THREE.Mesh(
-          new THREE.BoxGeometry(fw, H_FLOOR - 0.25, fd),
-          f === 0 ? darkFacade : whiteFacade
-        );
-        body.position.set(0, y0 + (H_FLOOR - 0.25) / 2, -2);
-        body.castShadow = true;
-        body.receiveShadow = true;
-        exteriorGroup.add(body);
-
-        // Slab band
-        const slab = new THREE.Mesh(
-          new THREE.BoxGeometry(fw + 0.4, 0.26, fd + 0.4),
-          darkFacade
-        );
-        slab.position.set(0, y0 + H_FLOOR - 0.13, -2);
-        slab.castShadow = true;
-        exteriorGroup.add(slab);
-
-        // Front & Back Windows + Balconies
-        const numBays = f === 6 ? 4 : 6;
-        for (let b = 0; b < numBays; b++) {
-          const bx = -fw / 2 + 1.8 + b * ((fw - 3.6) / Math.max(1, numBays - 1));
-          const win = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.05, 0.12), glassMat);
-          win.position.set(bx, y0 + 1.45, -2 + fd / 2 + 0.04);
-          exteriorGroup.add(win);
-
-          if (f > 0) {
-            const balSlab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 1.45), woodSoffit);
-            balSlab.position.set(bx, y0 + 0.08, -2 + fd / 2 + 0.72);
-            balSlab.castShadow = true;
-            exteriorGroup.add(balSlab);
-
-            const balRail = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.98, 0.06), railGlass);
-            balRail.position.set(bx, y0 + 0.62, -2 + fd / 2 + 1.42);
-            exteriorGroup.add(balRail);
-          }
-        }
-      }
-
-      // Penthouse pergola & rooftop terrace planters
-      const roofTopY = 7 * H_FLOOR + 0.12;
-      const parapet = new THREE.Mesh(new THREE.BoxGeometry(W - 3.2, 0.5, D - 2.6), darkFacade);
-      parapet.position.set(0, roofTopY + 0.25, -2);
-      exteriorGroup.add(parapet);
-
-      // Selected Floor Amber Highlight Band
-      extHighlightBand = new THREE.Mesh(
-        new THREE.BoxGeometry(W + 1.0, H_FLOOR, D + 3.2),
-        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.24, depthWrite: false })
-      );
-      extHighlightBand.position.set(0, selectedFloor * H_FLOOR + H_FLOOR / 2 + 0.12, -1.6);
-      exteriorGroup.add(extHighlightBand);
-
-      // Flanking context buildings (low opacity clean white blocks)
-      const neighborMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
-      [[-24, 15, -6, 12, 10], [25, 18, -4, 13, 11], [-22, 12, 27, 10, 9]].forEach(([nx, nh, nz, nw, nd]) => {
-        const nb = new THREE.Mesh(new THREE.BoxGeometry(nw, nh, nd), neighborMat);
-        nb.position.set(nx, nh / 2, nz);
-        nb.receiveShadow = true;
-        exteriorGroup.add(nb);
+      continue;
+    }
+    layouts.forEach((l, idx) => {
+      const num = fl === 0 ? `P0${idx + 1}` : `${fl}${l.suffix}`;
+      const price = Math.round((l.base + fl * 2000) / 500) * 500;
+      const hash = (fl * 7 + idx * 3) % 5;
+      const status = (fl === 3 && idx === 1) ? 'avail' : (hash === 0 ? 'sold' : (hash === 2 ? 'reserved' : 'avail'));
+      COMPLEX_UNITS.push({
+        id: num, floor: fl, type: l.type, rooms: l.rooms,
+        usable: l.usable, terrace: l.terrace, orient: l.orient,
+        status, price
       });
+    });
+  }
+  selectedUnit = COMPLEX_UNITS.find(u => u.id === '302') || COMPLEX_UNITS[0];
+})();
 
-      // Decorative courtyard trees
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3b, roughness: 0.9 });
-      const leafMats = [
-        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85 }),
-        new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.85 }),
-        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 }),
-      ];
-      [[-9, 9], [-4, 10.2], [4, 10.2], [9.5, 8.8], [-12.5, 2], [12.5, 2]].forEach(([tx, tz], i) => {
-        const tg = new THREE.Group();
-        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 2.0, 8), trunkMat);
-        tr.position.y = 1.0;
-        tr.castShadow = true;
-        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 1), leafMats[i % leafMats.length]);
-        cr.position.y = 2.9;
-        cr.castShadow = true;
-        tg.add(tr, cr);
-        tg.position.set(tx, 0.1, tz);
-        exteriorGroup.add(tg);
+/* ---------- Three.js Core Setup ---------- */
+const wrap = document.getElementById('canvasWrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#dbe8f6');
+scene.fog = new THREE.FogExp2('#dbe8f6', 0.0055);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 260);
+camera.position.set(27, 19, 30);
+
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.dampingFactor = 0.07;
+orbit.maxPolarAngle = Math.PI * 0.48;
+orbit.minDistance = 4;
+orbit.maxDistance = 75;
+orbit.target.set(0, 8.5, 0);
+orbit.update();
+
+// Lighting
+const hemiLight = new THREE.HemisphereLight('#f0f7ff', '#6a7262', 0.85);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight('#fff5e0', 2.15);
+sunLight.position.set(28, 36, 24);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 110;
+const d = 30;
+sunLight.shadow.camera.left = -d;
+sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d;
+sunLight.shadow.camera.bottom = -d;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+const fillLight = new THREE.DirectionalLight('#cfe2ff', 0.5);
+fillLight.position.set(-22, 16, -18);
+scene.add(fillLight);
+
+/* ---------- Procedural Canvas Textures ---------- */
+function makeParquetTexture(baseHex, grainHex) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 512, 512);
+  const rows = 8, cols = 4;
+  const w = 512 / cols, h = 512 / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const x = (col * w + (r % 2 ? w * 0.5 : 0)) % 512;
+      const y = r * h;
+      const shade = ((r * 13 + col * 7) % 16) - 8;
+      ctx.fillStyle = shadeColor(baseHex, shade);
+      ctx.fillRect(x, y, w - 2, h - 2);
+      if (x + w > 512) ctx.fillRect(x - 512, y, w - 2, h - 2);
+      ctx.strokeStyle = grainHex;
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 1;
+      for (let g = 0; g < 3; g++) {
+        ctx.beginPath();
+        ctx.moveTo(x + 4, y + 10 + g * 18);
+        ctx.lineTo(x + w - 6, y + 11 + g * 18);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3.2, 2.6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeTileTexture(baseHex, groutHex) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = groutHex;
+  ctx.fillRect(0, 0, 512, 512);
+  const n = 4, s = 512 / n;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      ctx.fillStyle = shadeColor(baseHex, ((x + y) % 2 ? 4 : -3));
+      ctx.fillRect(x * s + 3, y * s + 3, s - 6, s - 6);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.5, 2.5);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeFacadeWindowTex() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f3f5f8';
+  ctx.fillRect(0, 0, 512, 512);
+  // Crisp architectural windows grid (4 columns x 1 floor strip)
+  for (let i = 0; i < 4; i++) {
+    const wx = 18 + i * 126;
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(wx, 52, 92, 340);
+    const grad = ctx.createLinearGradient(wx, 52, wx + 92, 392);
+    grad.addColorStop(0, '#7294b4');
+    grad.addColorStop(0.55, '#3b5672');
+    grad.addColorStop(1, '#233447');
+    ctx.fillStyle = grad;
+    ctx.fillRect(wx + 6, 58, 80, 328);
+    // window mullions
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(wx + 44, 58, 4, 328);
+    // subtle reflection streak
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(wx + 12, 66); ctx.lineTo(wx + 32, 66); ctx.lineTo(wx + 18, 220); ctx.lineTo(wx + 8, 220);
+    ctx.closePath(); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function shadeColor(hex, amt) {
+  let col = hex.replace('#', '');
+  let num = parseInt(col, 16);
+  let r = Math.min(255, Math.max(0, (num >> 16) + amt));
+  let g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+  let b = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+  return '#' + (0x1000000 + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+
+/* ---------- Mode 1: Exterior Residential Complex (P+6E) ---------- */
+const exteriorGroup = new THREE.Group();
+scene.add(exteriorGroup);
+
+let floorHighlightBand;
+let targetBandY = 3.6 + 2 * 3.15 + 1.57;
+
+(function buildExteriorComplex() {
+  // Ground & Site Surroundings
+  const sitePlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(130, 130),
+    new THREE.MeshStandardMaterial({ color: '#7ea263', roughness: 0.95 })
+  );
+  sitePlane.rotation.x = -Math.PI / 2;
+  sitePlane.receiveShadow = true;
+  exteriorGroup.add(sitePlane);
+
+  // Paved plaza + roadway
+  const roadMat = new THREE.MeshStandardMaterial({ color: '#39414d', roughness: 0.85 });
+  const plazaMat = new THREE.MeshStandardMaterial({ color: '#c8c3b8', roughness: 0.8 });
+  const road = new THREE.Mesh(new THREE.BoxGeometry(80, 0.06, 9), roadMat);
+  road.position.set(0, 0.03, 19);
+  road.receiveShadow = true;
+  exteriorGroup.add(road);
+
+  const plaza = new THREE.Mesh(new THREE.BoxGeometry(34, 0.1, 22), plazaMat);
+  plaza.position.set(0, 0.05, 1.5);
+  plaza.receiveShadow = true;
+  exteriorGroup.add(plaza);
+
+  // Underground parking ramp on right side
+  const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.3, 10), roadMat);
+  ramp.position.set(16.5, -0.35, 11);
+  ramp.rotation.x = 0.14;
+  exteriorGroup.add(ramp);
+  const rampWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 10), new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.7 }));
+  rampWall.position.set(19.3, 0.6, 11);
+  rampWall.castShadow = true;
+  exteriorGroup.add(rampWall);
+
+  // Main P+6E Building
+  const bW = 24, bD = 12;
+  const groundH = 3.8, typH = 3.15;
+  const wallWhite = new THREE.MeshStandardMaterial({ color: '#f3f5f8', roughness: 0.55 });
+  const darkTrim = new THREE.MeshStandardMaterial({ color: '#27303d', roughness: 0.45, metalness: 0.2 });
+  const facadeTex = makeFacadeWindowTex();
+  const facadeMat = new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.32, metalness: 0.15 });
+  const glassRailMat = new THREE.MeshStandardMaterial({ color: '#7db7d9', transparent: true, opacity: 0.38, roughness: 0.1, metalness: 0.3 });
+  const lobbyGlassMat = new THREE.MeshStandardMaterial({ color: '#9bd2f0', transparent: true, opacity: 0.55, roughness: 0.1, emissive: '#ffcf7d', emissiveIntensity: 0.18 });
+
+  // Ground floor (Parter) double-height + commercial/lobby glaze
+  const parterCore = new THREE.Mesh(new THREE.BoxGeometry(bW - 0.6, groundH, bD - 0.8), wallWhite);
+  parterCore.position.y = groundH / 2;
+  parterCore.castShadow = true; parterCore.receiveShadow = true;
+  exteriorGroup.add(parterCore);
+
+  const lobbyGlass = new THREE.Mesh(new THREE.BoxGeometry(bW - 0.2, groundH - 0.4, bD - 0.3), lobbyGlassMat);
+  lobbyGlass.position.y = groundH / 2;
+  exteriorGroup.add(lobbyGlass);
+
+  // Lobby entrance canopy
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.28, 3.2), darkTrim);
+  canopy.position.set(0, 3.4, bD / 2 + 1.3);
+  canopy.castShadow = true;
+  exteriorGroup.add(canopy);
+
+  // Floors E1 .. E5
+  for (let fl = 1; fl <= 5; fl++) {
+    const fy = groundH + (fl - 1) * typH;
+    // Floor slab
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(bW + 0.3, 0.28, bD + 0.3), wallWhite);
+    slab.position.y = fy + 0.14;
+    slab.castShadow = true; slab.receiveShadow = true;
+    exteriorGroup.add(slab);
+
+    // Core facade with windows
+    const core = new THREE.Mesh(new THREE.BoxGeometry(bW, typH - 0.28, bD), facadeMat);
+    core.position.y = fy + 0.28 + (typH - 0.28) / 2;
+    core.castShadow = true; core.receiveShadow = true;
+    exteriorGroup.add(core);
+
+    // South & North Protruding Balconies (3 bays each side)
+    [-7.6, 0, 7.6].forEach(bx => {
+      [bD / 2 + 0.9, -bD / 2 - 0.9].forEach(bz => {
+        const bSlab = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.2, 1.85), wallWhite);
+        bSlab.position.set(bx, fy + 0.1, bz);
+        bSlab.castShadow = true; bSlab.receiveShadow = true;
+        exteriorGroup.add(bSlab);
+
+        const railFront = new THREE.Mesh(new THREE.BoxGeometry(6.1, 1.05, 0.06), glassRailMat);
+        railFront.position.set(bx, fy + 0.72, bz + (bz > 0 ? 0.88 : -0.88));
+        exteriorGroup.add(railFront);
+
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(6.16, 0.06, 0.08), darkTrim);
+        topBar.position.set(bx, fy + 1.26, bz + (bz > 0 ? 0.88 : -0.88));
+        exteriorGroup.add(topBar);
       });
-    }
-    buildExteriorComplex();
+    });
 
-    // ---------------------------------------------------------
-    // 4. Mode 2: Empty 76 m² New Apartment + Live 3D Configurator
-    // ---------------------------------------------------------
-    const interiorGroup = new THREE.Group();
-    interiorGroup.visible = false;
-    scene.add(interiorGroup);
+    // Vertical anthracite accent columns
+    [-11.8, -3.8, 3.8, 11.8].forEach(cx => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.45, typH, 0.45), darkTrim);
+      col.position.set(cx, fy + typH / 2, bD / 2 + 0.05);
+      exteriorGroup.add(col);
+    });
+  }
 
-    const furnitureRoot = new THREE.Group();
-    interiorGroup.add(furnitureRoot);
+  // Floor E6 Recessed Penthouse + Terrace Pergola + Solar Roof
+  const phY = groundH + 5 * typH;
+  const phSlab = new THREE.Mesh(new THREE.BoxGeometry(bW + 0.4, 0.32, bD + 0.4), wallWhite);
+  phSlab.position.y = phY + 0.16;
+  phSlab.castShadow = true; phSlab.receiveShadow = true;
+  exteriorGroup.add(phSlab);
 
-    let aptFloorMesh = null;
-    const aptWallMats = [];
+  const phCore = new THREE.Mesh(new THREE.BoxGeometry(19.5, 3.3, 8.6), facadeMat);
+  phCore.position.y = phY + 0.32 + 1.65;
+  phCore.castShadow = true; phCore.receiveShadow = true;
+  exteriorGroup.add(phCore);
 
-    function buildEmptyApartmentShell() {
-      // Base surround studio floor
-      const basePlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(70, 70),
-        new THREE.MeshStandardMaterial({ color: 0xe8edf3, roughness: 0.95 })
-      );
-      basePlane.rotation.x = -Math.PI / 2;
-      basePlane.position.y = -0.04;
-      basePlane.receiveShadow = true;
-      interiorGroup.add(basePlane);
+  const phRail = new THREE.Mesh(new THREE.BoxGeometry(bW + 0.2, 1.05, bD + 0.2), glassRailMat);
+  phRail.position.y = phY + 0.84;
+  exteriorGroup.add(phRail);
 
-      // Apartment Floor Slab (10.0m x 7.6m = 76 m²)
-      const floorGeo = new THREE.BoxGeometry(10.0, 0.12, 7.6);
-      const floorMat = new THREE.MeshStandardMaterial({ color: 0xd4b483, roughness: 0.58 });
-      aptFloorMesh = new THREE.Mesh(floorGeo, floorMat);
-      aptFloorMesh.position.set(0, -0.06, 0);
-      aptFloorMesh.receiveShadow = true;
-      interiorGroup.add(aptFloorMesh);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(20.6, 0.35, 9.6), darkTrim);
+  roof.position.y = phY + 3.78;
+  roof.castShadow = true;
+  exteriorGroup.add(roof);
 
-      // Front Terrace Balcony (8 m²: 5.0m x 1.6m)
-      const terrace = new THREE.Mesh(
-        new THREE.BoxGeometry(5.2, 0.10, 1.8),
-        new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.78 })
-      );
-      terrace.position.set(1.6, -0.05, -4.7);
-      terrace.receiveShadow = true;
-      interiorGroup.add(terrace);
+  // Rooftop solar panels
+  const solarMat = new THREE.MeshStandardMaterial({ color: '#1b365d', roughness: 0.2, metalness: 0.6 });
+  for (let i = -3; i <= 3; i++) {
+    const pan = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 3.4), solarMat);
+    pan.position.set(i * 2.5, phY + 4.18, 0);
+    pan.rotation.x = 0.28;
+    exteriorGroup.add(pan);
+  }
 
-      const glassRail = new THREE.Mesh(
-        new THREE.BoxGeometry(5.2, 1.0, 0.06),
-        new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.42, roughness: 0.1 })
-      );
-      glassRail.position.set(1.6, 0.5, -5.58);
-      interiorGroup.add(glassRail);
+  // Interactive Amber Highlight Band for Selected Floor
+  floorHighlightBand = new THREE.Mesh(
+    new THREE.BoxGeometry(bW + 4.0, typH - 0.1, bD + 4.0),
+    new THREE.MeshBasicMaterial({ color: '#ffb703', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
+  );
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(bW + 4.0, typH - 0.1, bD + 4.0)),
+    new THREE.LineBasicMaterial({ color: '#ffb703', linewidth: 2 })
+  );
+  floorHighlightBand.add(edges);
+  exteriorGroup.add(floorHighlightBand);
 
-      // Subtle architectural grid helper on floor for easy placement
-      const grid = new THREE.GridHelper(10, 20, 0x94a3b8, 0xcbd5e1);
-      grid.position.y = 0.004;
-      grid.material.opacity = 0.26;
-      grid.material.transparent = true;
-      interiorGroup.add(grid);
+  // Courtyard Trees (3 shades of greenery)
+  const treeColors = ['#4d8c40', '#63a355', '#3d7434'];
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#5c422c', roughness: 0.9 });
+  const treeCoords = [
+    [-16, -8], [-15, 4], [-14, 12], [-9, 12.5], [9.5, 12.5],
+    [15, 4], [16, -7], [-6, -11], [6, -11], [-22, 6], [22, -4], [0, -12]
+  ];
+  treeCoords.forEach(([tx, tz], idx) => {
+    const grp = new THREE.Group();
+    grp.position.set(tx, 0, tz);
+    const h = 2.6 + (idx % 3) * 0.7;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, h * 0.45, 7), trunkMat);
+    trunk.position.y = h * 0.22;
+    trunk.castShadow = true;
+    grp.add(trunk);
+    const leafMat = new THREE.MeshStandardMaterial({ color: treeColors[idx % 3], roughness: 0.85 });
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15 + (idx % 3) * 0.22, 10, 8), leafMat);
+    crown.position.y = h * 0.62;
+    crown.castShadow = true;
+    grp.add(crown);
+    exteriorGroup.add(grp);
+  });
 
-      // Walls helper (Cutaway height 2.75m so interior looks open in 3D Dollhouse & full inside in Walk)
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.85 });
-      aptWallMats.push(wallMat);
+  // Minimalist Parked Cars along Boulevard
+  const carColors = ['#e2e8f0', '#334155', '#1d4ed8', '#b91c1c', '#94a3b8'];
+  [-18, -10, -2, 6, 13].forEach((cx, i) => {
+    const car = new THREE.Group();
+    car.position.set(cx, 0.06, 15.6);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.75, 1.75), new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], roughness: 0.35, metalness: 0.3 }));
+    body.position.y = 0.5; body.castShadow = true;
+    car.add(body);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.6, 1.55), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.2 }));
+    cabin.position.set(-0.2, 1.1, 0);
+    car.add(cabin);
+    exteriorGroup.add(car);
+  });
+})();
 
-      const addWall = (x, z, w, d, h = 2.75) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
-        m.position.set(x, h / 2, z);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        interiorGroup.add(m);
-      };
+function updateFloorHighlightBand() {
+  const groundH = 3.8, typH = 3.15;
+  if (selectedFloor === 0) {
+    targetBandY = groundH / 2;
+    floorHighlightBand.scale.y = groundH / (typH - 0.1);
+  } else {
+    targetBandY = groundH + (selectedFloor - 1) * typH + typH / 2;
+    floorHighlightBand.scale.y = 1.0;
+  }
+}
+updateFloorHighlightBand();
+floorHighlightBand.position.y = targetBandY;
 
-      // Perimeter walls (Left, Right, Back, Front with panoramic window wall)
-      addWall(-5.0, 0, 0.16, 7.6);       // West outer
-      addWall(5.0,  0, 0.16, 7.6);       // East outer
-      addWall(0,    3.8, 10.0, 0.16);    // South outer
-      // North wall (-3.8) split with wide window / balcony opening
-      addWall(-3.3, -3.8, 3.4, 0.16);
-      addWall(4.35, -3.8, 1.3, 0.16);
-      // Low parapet under living panoramic window
-      addWall(0.5,  -3.8, 4.2, 0.16, 0.55);
-      const winGlass = new THREE.Mesh(
-        new THREE.BoxGeometry(4.2, 2.05, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.25, roughness: 0.08 })
-      );
-      winGlass.position.set(0.5, 1.6, -3.8);
-      interiorGroup.add(winGlass);
+/* ---------- Mode 2: Empty 76 m² New-Build Apartment + Furniture Configurator ---------- */
+const interiorGroup = new THREE.Group();
+interiorGroup.visible = false;
+scene.add(interiorGroup);
 
-      // Interior partition walls (Master bedroom bottom-left, Bathroom bottom-center, Office bottom-right)
-      // Vertical divider at x = -1.6 (from z = 0.4 to 3.8, leaving doorway gap)
-      addWall(-1.6, 2.35, 0.12, 2.9);
-      // Horizontal divider at z = 0.4 for bedrooms (with hallway doorway gaps)
-      addWall(-3.9, 0.4, 2.2, 0.12);
-      addWall(3.85, 0.4, 2.3, 0.12);
-      // Bathroom partition (x = 0.3, z = 0.4..3.8)
-      addWall(0.3, 2.45, 0.12, 2.7);
-      // Subtle bathroom fixtures (vanity + shower glass)
-      const tileSlab = new THREE.Mesh(
-        new THREE.BoxGeometry(1.78, 0.03, 3.3),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 })
-      );
-      tileSlab.position.set(-0.65, 0.015, 2.1);
-      interiorGroup.add(tileSlab);
-      const shower = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95, 2.1, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.35 })
-      );
-      shower.position.set(-0.65, 1.05, 2.75);
-      interiorGroup.add(shower);
-    }
-    buildEmptyApartmentShell();
+const furnitureRoot = new THREE.Group();
+interiorGroup.add(furnitureRoot);
 
-    // ---------------------------------------------------------
-    // 5. Procedural 3D Furniture Factory (Zero external assets!)
-    // ---------------------------------------------------------
-    const placedItems = [];
-    let selectedItem = null;
-    let nextUid = 1;
+const wallMat = new THREE.MeshStandardMaterial({ color: '#f5f2eb', roughness: 0.86 });
+const glassWallMat = new THREE.MeshStandardMaterial({ color: '#a5d8f3', transparent: true, opacity: 0.24, roughness: 0.1, metalness: 0.15 });
+const frameDarkMat = new THREE.MeshStandardMaterial({ color: '#272c35', roughness: 0.4, metalness: 0.3 });
+const floorMat = new THREE.MeshStandardMaterial({ map: makeParquetTexture('#c59b6d', '#8e673e'), roughness: 0.62 });
+const bathFloorMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#d9dde2', '#9ea6b0'), roughness: 0.45 });
+const terraceMat = new THREE.MeshStandardMaterial({ map: makeParquetTexture('#917254', '#5c432c'), roughness: 0.8 });
 
-    function createFurnitureMesh(type, colorHex) {
-      const group = new THREE.Group();
-      const mainMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.72 });
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0xb08968, roughness: 0.55 });
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.45, metalness: 0.2 });
-      const whiteMat= new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
-      const chromeMat=new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.2, metalness: 0.85 });
+const placedItems = [];
+let selectionRing;
 
-      const addBox = (w, h, d, mat, x, y, z) => {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        mesh.position.set(x, y, z);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        if (mat === mainMat) mesh.userData.recolor = true;
-        group.add(mesh);
-        return mesh;
-      };
+(function buildEmptyApartment() {
+  // Base slab
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.24, 8.2), new THREE.MeshStandardMaterial({ color: '#d0d5dd', roughness: 0.9 }));
+  slab.position.set(0, -0.12, 0);
+  slab.receiveShadow = true;
+  interiorGroup.add(slab);
 
-      if (type === 'sofa') {
-        // 3-seat L-shape sectional
-        addBox(2.25, 0.36, 0.92, mainMat, 0, 0.24, 0);        // base cushion
-        addBox(2.25, 0.56, 0.20, mainMat, 0, 0.62, -0.36);    // back
-        addBox(0.90, 0.36, 0.78, mainMat, 0.675, 0.24, 0.85); // chaise
-        addBox(0.16, 0.50, 0.92, mainMat, -1.05, 0.42, 0);    // arm L
-        addBox(0.16, 0.50, 0.92, mainMat, 1.05,  0.42, 0);    // arm R
-        [[-1.0, -0.38], [1.0, -0.38], [-1.0, 0.38], [1.0, 1.15]].forEach(([lx, lz]) => {
-          addBox(0.06, 0.12, 0.06, woodMat, lx, 0.06, lz);
-        });
-      } else if (type === 'coffee') {
-        // Woven rug + wood coffee table
-        const rug = new THREE.Mesh(
-          new THREE.BoxGeometry(2.3, 0.02, 1.6),
-          new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.95 })
-        );
-        rug.position.y = 0.01;
-        rug.receiveShadow = true;
-        group.add(rug);
-        addBox(1.15, 0.06, 0.68, mainMat, 0, 0.40, 0);
-        [[-0.48, -0.26], [0.48, -0.26], [-0.48, 0.26], [0.48, 0.26]].forEach(([lx, lz]) => {
-          addBox(0.05, 0.38, 0.05, darkMat, lx, 0.19, lz);
-        });
-      } else if (type === 'tv') {
-        // Low console + 65" OLED screen
-        addBox(1.95, 0.42, 0.44, mainMat, 0, 0.26, 0);
-        addBox(1.48, 0.86, 0.05, darkMat, 0, 1.02, -0.05);
-        addBox(0.30, 0.18, 0.08, chromeMat, 0, 0.56, -0.05);
-      } else if (type === 'dining') {
-        // Dining table + 4 chairs
-        addBox(1.50, 0.06, 0.90, mainMat, 0, 0.76, 0);
-        [[-0.65, -0.36], [0.65, -0.36], [-0.65, 0.36], [0.65, 0.36]].forEach(([lx, lz]) => {
-          addBox(0.06, 0.74, 0.06, darkMat, lx, 0.37, lz);
-        });
-        [[-0.40, -0.64, 0], [0.40, -0.64, 0], [-0.40, 0.64, Math.PI], [0.40, 0.64, Math.PI]].forEach(([cx, cz, ry]) => {
-          const cg = new THREE.Group();
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.44), woodMat);
-          seat.position.y = 0.45; seat.castShadow = true;
-          const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.05), woodMat);
-          back.position.set(0, 0.68, -0.20); back.castShadow = true;
-          cg.add(seat, back);
-          [[-0.18,-0.18],[0.18,-0.18],[-0.18,0.18],[0.18,0.18]].forEach(([lx,lz])=>{
-            const lg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.44, 0.04), darkMat);
-            lg.position.set(lx, 0.22, lz); cg.add(lg);
-          });
-          cg.position.set(cx, 0, cz);
-          cg.rotation.y = ry;
-          group.add(cg);
-        });
-      } else if (type === 'kitchen') {
-        // Base cabinetry + quartz countertop + induction cooktop + island
-        addBox(2.75, 0.88, 0.65, mainMat, 0, 0.44, -0.55);
-        addBox(2.78, 0.05, 0.68, whiteMat, 0, 0.90, -0.55);
-        addBox(0.68, 0.02, 0.50, darkMat, -0.35, 0.935, -0.55); // cooktop
-        addBox(2.75, 0.72, 0.38, mainMat, 0, 1.95, -0.68);     // upper cabinets
-        // Island
-        addBox(1.75, 0.90, 0.78, mainMat, -0.25, 0.45, 0.62);
-        addBox(1.80, 0.05, 0.84, whiteMat, -0.25, 0.92, 0.62);
-      } else if (type === 'bed') {
-        // Queen bed + upholstered headboard + 2 nightstands
-        addBox(1.74, 0.26, 2.10, woodMat, 0, 0.18, 0);         // frame
-        addBox(1.62, 0.24, 2.00, whiteMat, 0, 0.36, 0.02);     // mattress
-        addBox(1.62, 0.14, 1.32, mainMat, 0, 0.43, 0.36);      // duvet
-        addBox(1.82, 0.96, 0.12, mainMat, 0, 0.54, -1.0);      // headboard
-        addBox(0.64, 0.12, 0.36, whiteMat, -0.42, 0.52, -0.76);
-        addBox(0.64, 0.12, 0.36, whiteMat,  0.42, 0.52, -0.76);
-        addBox(0.45, 0.46, 0.42, woodMat, -1.16, 0.23, -0.78); // nightstand L
-        addBox(0.45, 0.46, 0.42, woodMat,  1.16, 0.23, -0.78); // nightstand R
-      } else if (type === 'wardrobe') {
-        addBox(1.90, 2.15, 0.62, mainMat, 0, 1.08, 0);
-        addBox(0.03, 1.95, 0.04, darkMat, 0, 1.08, 0.31); // center seam
-      } else if (type === 'desk') {
-        addBox(1.40, 0.05, 0.68, mainMat, 0, 0.74, 0);
-        addBox(0.05, 0.73, 0.62, darkMat, -0.64, 0.365, 0);
-        addBox(0.05, 0.73, 0.62, darkMat,  0.64, 0.365, 0);
-        // Monitor + Chair
-        addBox(0.66, 0.38, 0.04, darkMat, 0, 1.06, -0.18);
-        addBox(0.46, 0.06, 0.46, darkMat, 0, 0.46, 0.55);
-        addBox(0.44, 0.48, 0.06, darkMat, 0, 0.72, 0.76);
-        addBox(0.08, 0.42, 0.08, chromeMat, 0, 0.22, 0.55);
-      } else if (type === 'plant') {
-        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.38, 12), whiteMat);
-        pot.position.y = 0.19; pot.castShadow = true; group.add(pot);
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 8), woodMat);
-        trunk.position.y = 0.75; trunk.castShadow = true; group.add(trunk);
-        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 1), mainMat);
-        crown.position.y = 1.25; crown.castShadow = true; crown.userData.recolor = true; group.add(crown);
-      } else if (type === 'lamp') {
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.05, 16), darkMat);
-        base.position.y = 0.025; base.castShadow = true; group.add(base);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.85, 8), chromeMat);
-        pole.position.y = 0.94; pole.castShadow = true; group.add(pole);
-        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.28, 16, 1, true), mainMat);
-        shade.position.set(0.22, 1.78, 0); shade.userData.recolor = true; group.add(shade);
-      }
+  // Main Apartment Floor (Living + Kitchen + 2 Bedrooms) 10.0m x 6.5m (z: -3.8 .. +2.7)
+  const mainFloor = new THREE.Mesh(new THREE.PlaneGeometry(10.0, 6.5), floorMat);
+  mainFloor.rotation.x = -Math.PI / 2;
+  mainFloor.position.set(0, 0.005, -0.55);
+  mainFloor.receiveShadow = true;
+  interiorGroup.add(mainFloor);
 
-      // Selection ring on floor
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.82, 0.96, 32),
-        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.02;
-      ring.visible = false;
-      ring.userData.isRing = true;
-      group.add(ring);
+  // Bathroom Tiled Floor (x: -5.0 .. -2.8, z: -3.8 .. -1.5)
+  const bathFloor = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.3), bathFloorMat);
+  bathFloor.rotation.x = -Math.PI / 2;
+  bathFloor.position.set(-3.9, 0.01, -2.65);
+  bathFloor.receiveShadow = true;
+  interiorGroup.add(bathFloor);
 
-      return group;
-    }
+  // Terrace Balcony Deck (x: -5.0 .. +5.0, z: +2.7 .. +3.8)
+  const terrace = new THREE.Mesh(new THREE.PlaneGeometry(10.0, 1.1), terraceMat);
+  terrace.rotation.x = -Math.PI / 2;
+  terrace.position.set(0, 0.006, 3.25);
+  terrace.receiveShadow = true;
+  interiorGroup.add(terrace);
 
-    function addFurniture(type, x = 0, z = -1.0, rot = 0, colorHex = null) {
-      const cat = CATALOG.find(c => c.type === type);
-      if (!cat) return null;
-      const color = colorHex !== null ? colorHex : cat.defaultColor;
-      const mesh = createFurnitureMesh(type, color);
-      mesh.position.set(x, 0, z);
-      mesh.rotation.y = rot;
-      const item = { uid: nextUid++, type, cat, color, mesh };
-      mesh.userData.itemRef = item;
-      furnitureRoot.add(mesh);
-      placedItems.push(item);
-      updateBudget();
-      return item;
-    }
+  const h = 2.68;
+  const addWall = (x, z, w, d, mat = wallMat, wh = h) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, wh, d), mat);
+    m.position.set(x, wh / 2, z);
+    m.castShadow = true; m.receiveShadow = true;
+    interiorGroup.add(m);
+    return m;
+  };
 
-    function selectItem(item) {
-      if (selectedItem) {
-        const prevRing = selectedItem.mesh.children.find(c => c.userData.isRing);
-        if (prevRing) prevRing.visible = false;
-      }
-      selectedItem = item;
-      const selBar = document.getElementById('selBar');
-      if (!item) {
-        selBar.classList.remove('visible');
-        return;
-      }
-      const ring = item.mesh.children.find(c => c.userData.isRing);
-      if (ring) ring.visible = true;
-      document.getElementById('selName').textContent = lang === 'ro' ? item.cat.name : item.cat.nameEn;
-      document.getElementById('selPriceTag').textContent = `${item.cat.price.toLocaleString('ro-RO')} €`;
-      document.querySelectorAll('#selSwatches .swatch').forEach(sw => {
-        sw.classList.toggle('active', Number(sw.dataset.hex) === item.color);
+  // Perimeter Walls
+  addWall(0, -3.8, 10.16, 0.16);       // North exterior wall
+  addWall(-5.0, -0.55, 0.16, 6.66);    // West exterior wall
+  addWall(5.0, -0.55, 0.16, 6.66);     // East exterior wall
+
+  // South Floor-to-Ceiling Panoramic Glazing (z = +2.7) so natural sun pours in and Dollhouse view stays crystal clear
+  addWall(0, 2.7, 10.0, 0.06, glassWallMat, h - 0.15);
+  [-5, -2.5, 0, 0.5, 2.75, 5].forEach(mx => addWall(mx, 2.7, 0.08, 0.1, frameDarkMat, h));
+  addWall(0, 2.66, 10.0, 0.12, wallMat, 0.14);
+
+  // Terrace Glass Balustrade (z = +3.78)
+  addWall(0, 3.78, 10.0, 0.05, glassWallMat, 1.05);
+  addWall(-5.0, 3.25, 0.05, 1.1, glassWallMat, 1.05);
+  addWall(5.0, 3.25, 0.05, 1.1, glassWallMat, 1.05);
+  addWall(0, 3.78, 10.06, 0.07, frameDarkMat, 0.06).position.y = 1.08;
+
+  // Interior Partition Walls with clean doorway openings
+  // Divider Living vs Bedrooms along x = +0.5 (doorways at z = -0.7..+0.2 and z = +0.3..+1.2)
+  addWall(0.5, -2.4, 0.12, 2.8);       // Master bedroom west wall upper
+  addWall(0.5, 1.95, 0.12, 1.5);       // Bedroom 2 west wall lower
+  addWall(0.5, -0.35, 0.12, 0.35);     // Center post between bedroom doors
+
+  // Divider Master Bedroom vs Bedroom 2 along z = -0.35 (x: +0.5 .. +5.0)
+  addWall(2.75, -0.35, 4.44, 0.12);
+
+  // Bathroom Partition Walls (x: -5.0..-2.8, z: -3.8..-1.5) with doorway on East wall
+  addWall(-3.9, -1.5, 2.2, 0.12);      // Bath south wall
+  addWall(-2.8, -3.25, 0.12, 1.1);     // Bath east wall (north stub)
+  addWall(-2.8, -1.75, 0.12, 0.5);     // Bath east wall (south stub)
+
+  // Fixed Sanitary Developer Shell in Bathroom (included in empty "la cheie" apartment)
+  const ceramicWhite = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.22 });
+  const woodVanity = new THREE.MeshStandardMaterial({ color: '#b58d63', roughness: 0.5 });
+  const showerGlass = new THREE.MeshStandardMaterial({ color: '#b8e0f6', transparent: true, opacity: 0.32, roughness: 0.08 });
+
+  const vanity = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.48), woodVanity);
+  vanity.position.set(-3.95, 0.5, -3.48); vanity.castShadow = true;
+  interiorGroup.add(vanity);
+  const sink = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.36), ceramicWhite);
+  sink.position.set(-3.95, 0.89, -3.48);
+  interiorGroup.add(sink);
+  const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.9, 0.03), new THREE.MeshStandardMaterial({ color: '#d4e2ef', roughness: 0.1, metalness: 0.75 }));
+  mirror.position.set(-3.95, 1.65, -3.7);
+  interiorGroup.add(mirror);
+
+  const wc = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.58), ceramicWhite);
+  wc.position.set(-3.2, 0.21, -3.4); wc.castShadow = true;
+  interiorGroup.add(wc);
+
+  const showerTray = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 1.05), ceramicWhite);
+  showerTray.position.set(-4.45, 0.04, -2.1);
+  interiorGroup.add(showerTray);
+  const showerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.05, 1.05), showerGlass);
+  showerPanel.position.set(-3.98, 1.05, -2.1);
+  interiorGroup.add(showerPanel);
+
+  // Selection Ring on Floor
+  selectionRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.85, 1.02, 40),
+    new THREE.MeshBasicMaterial({ color: '#ffb703', side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+  );
+  selectionRing.rotation.x = -Math.PI / 2;
+  selectionRing.position.y = 0.025;
+  selectionRing.visible = false;
+  interiorGroup.add(selectionRing);
+})();
+
+/* ---------- Procedural 3D Furniture Builders ---------- */
+function createFurnitureMesh(typeId, colorHex) {
+  const grp = new THREE.Group();
+  const mainMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.72 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: '#1f242c', roughness: 0.4, metalness: 0.35 });
+  const woodLight = new THREE.MeshStandardMaterial({ color: '#c59b6d', roughness: 0.62 });
+  const marbleMat = new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.35 });
+  const cushionLight = new THREE.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.85 });
+
+  const box = (w, h, d, mat, x = 0, y = h / 2, z = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    m.userData.isMainColor = (mat === mainMat);
+    grp.add(m);
+    return m;
+  };
+
+  if (typeId === 'sofa') {
+    box(2.35, 0.34, 0.92, mainMat, 0, 0.25, 0);
+    box(0.88, 0.34, 1.55, mainMat, -0.73, 0.25, -0.32);
+    box(2.35, 0.56, 0.22, mainMat, 0, 0.54, 0.35);
+    box(0.18, 0.44, 0.92, mainMat, 1.09, 0.42, 0);
+    box(0.18, 0.44, 1.55, mainMat, -1.09, 0.42, -0.32);
+    // Slim dark legs
+    [[-1.08, 0.36], [1.08, 0.36], [-1.08, -1.0], [1.08, -0.36]].forEach(([lx, lz]) => {
+      box(0.05, 0.1, 0.05, darkMetal, lx, 0.05, lz);
+    });
+  } else if (typeId === 'table_rug') {
+    const rugMat = new THREE.MeshStandardMaterial({ color: '#dcd5c7', roughness: 0.95 });
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.02, 1.55), rugMat);
+    rug.position.y = 0.01; rug.receiveShadow = true;
+    grp.add(rug);
+    box(1.05, 0.06, 0.62, mainMat, 0, 0.42, 0);
+    [[-0.45, -0.24], [0.45, -0.24], [-0.45, 0.24], [0.45, 0.24]].forEach(([lx, lz]) => {
+      box(0.05, 0.39, 0.05, darkMetal, lx, 0.2, lz);
+    });
+  } else if (typeId === 'tv_unit') {
+    box(2.1, 0.42, 0.44, mainMat, 0, 0.27, 0);
+    box(0.05, 0.07, 0.05, darkMetal, -0.92, 0.035, 0);
+    box(0.05, 0.07, 0.05, darkMetal, 0.92, 0.035, 0);
+    // 65" Smart TV screen
+    const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.84, 0.05), darkMetal);
+    tvFrame.position.set(0, 1.04, -0.05); tvFrame.castShadow = true;
+    grp.add(tvFrame);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.78), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.12, metalness: 0.4 }));
+    screen.position.set(0, 1.04, -0.02);
+    grp.add(screen);
+  } else if (typeId === 'dining') {
+    box(1.5, 0.06, 0.88, mainMat, 0, 0.74, 0);
+    [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]].forEach(([lx, lz]) => {
+      box(0.06, 0.71, 0.06, darkMetal, lx, 0.355, lz);
+    });
+    // 4 chairs
+    [[-0.42, -0.62, 0], [0.42, -0.62, 0], [-0.42, 0.62, Math.PI], [0.42, 0.62, Math.PI]].forEach(([cx, cz, rot]) => {
+      const ch = new THREE.Group();
+      ch.position.set(cx, 0, cz); ch.rotation.y = rot;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.42), cushionLight);
+      seat.position.y = 0.45; seat.castShadow = true; ch.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.4, 0.05), cushionLight);
+      back.position.set(0, 0.67, -0.18); back.castShadow = true; ch.add(back);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.43, 0.36), darkMetal);
+      leg.position.y = 0.215; ch.add(leg);
+      grp.add(ch);
+    });
+  } else if (typeId === 'kitchen') {
+    // Back run
+    box(2.75, 0.88, 0.62, mainMat, 0, 0.44, -0.15);
+    box(2.78, 0.05, 0.66, marbleMat, 0, 0.905, -0.15);
+    // Upper cabinets
+    box(2.75, 0.72, 0.36, mainMat, 0, 1.92, -0.28);
+    // Tall fridge tower on left
+    box(0.65, 2.25, 0.64, darkMetal, -1.72, 1.125, -0.15);
+    // Island + 2 bar stools
+    box(1.75, 0.9, 0.78, mainMat, 0.1, 0.45, 1.05);
+    box(1.82, 0.06, 0.84, marbleMat, 0.1, 0.93, 1.05);
+    [-0.38, 0.48].forEach(sx => {
+      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.65, 12), darkMetal);
+      stool.position.set(sx, 0.325, 1.65); stool.castShadow = true;
+      grp.add(stool);
+    });
+  } else if (typeId === 'bed') {
+    box(1.82, 0.28, 2.08, mainMat, 0, 0.16, 0);
+    box(1.86, 0.95, 0.14, mainMat, 0, 0.56, -0.98);
+    box(1.68, 0.22, 1.92, cushionLight, 0, 0.38, 0.04);
+    box(0.65, 0.1, 0.4, cushionLight, -0.42, 0.53, -0.7);
+    box(0.65, 0.1, 0.4, cushionLight, 0.42, 0.53, -0.7);
+    // 2 Nightstands
+    [-1.18, 1.18].forEach(nx => {
+      box(0.45, 0.44, 0.42, woodLight, nx, 0.22, -0.82);
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.22, 10), new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffcf7d', emissiveIntensity: 0.4 }));
+      lamp.position.set(nx, 0.56, -0.82); grp.add(lamp);
+    });
+  } else if (typeId === 'wardrobe') {
+    box(2.2, 2.25, 0.62, mainMat, 0, 1.125, 0);
+    [-0.36, 0.36].forEach(gx => {
+      box(0.02, 2.18, 0.02, darkMetal, gx, 1.125, 0.31);
+    });
+    [-0.72, 0, 0.72].forEach(hx => {
+      box(0.03, 0.45, 0.03, darkMetal, hx, 1.15, 0.32);
+    });
+  } else if (typeId === 'desk') {
+    box(1.42, 0.05, 0.7, mainMat, 0, 0.74, 0);
+    box(0.05, 0.71, 0.62, darkMetal, -0.65, 0.355, 0);
+    box(0.05, 0.71, 0.62, darkMetal, 0.65, 0.355, 0);
+    box(0.62, 0.36, 0.03, darkMetal, 0, 1.0, -0.2);
+    box(0.08, 0.12, 0.08, darkMetal, 0, 0.81, -0.2);
+    // Ergonomic chair
+    box(0.48, 0.07, 0.48, darkMetal, 0, 0.46, 0.55);
+    box(0.44, 0.52, 0.06, darkMetal, 0, 0.75, 0.78);
+    box(0.08, 0.42, 0.08, darkMetal, 0, 0.22, 0.55);
+  } else if (typeId === 'plant') {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 14), cushionLight);
+    pot.position.y = 0.21; pot.castShadow = true; grp.add(pot);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.85, 8), new THREE.MeshStandardMaterial({ color: '#5c4028' }));
+    trunk.position.y = 0.75; grp.add(trunk);
+    const leafMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.75 });
+    [[0, 1.35, 0, 0.38], [-0.2, 1.15, 0.14, 0.26], [0.22, 1.2, -0.12, 0.28]].forEach(([fx, fy, fz, fr]) => {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(fr, 10, 8), leafMat);
+      f.position.set(fx, fy, fz); f.castShadow = true;
+      f.userData.isMainColor = true;
+      grp.add(f);
+    });
+  } else if (typeId === 'lamp') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.06, 16), marbleMat);
+    base.position.y = 0.03; grp.add(base);
+    box(0.04, 1.95, 0.04, darkMetal, 0, 1.0, 0);
+    box(0.55, 0.04, 0.04, darkMetal, 0.26, 1.98, 0);
+    const shade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.24, 0.24, 16),
+      new THREE.MeshStandardMaterial({ color: '#fff4da', emissive: '#ffcf7d', emissiveIntensity: 0.45 })
+    );
+    shade.position.set(0.52, 1.84, 0); shade.castShadow = true;
+    grp.add(shade);
+  }
+  return grp;
+}
+
+function addFurnitureItem(typeId, customPos = null, customRot = null, customColor = null) {
+  const meta = FURNITURE_CATALOG.find(c => c.id === typeId);
+  if (!meta) return null;
+  const col = customColor || meta.defColor;
+  const mesh = createFurnitureMesh(typeId, col);
+  const offset = placedItems.filter(i => i.typeId === typeId).length * 0.25;
+  const px = customPos ? customPos[0] : THREE.MathUtils.clamp(meta.defPos[0] + offset, -4.4, 4.4);
+  const pz = customPos ? customPos[1] : THREE.MathUtils.clamp(meta.defPos[1] + offset, -3.2, 2.3);
+  mesh.position.set(px, 0, pz);
+  mesh.rotation.y = customRot !== null ? customRot : meta.defRot;
+
+  const entry = { id: `${typeId}_${Date.now()}_${Math.random()}`, typeId, meta, color: col, group: mesh };
+  mesh.userData.furnitureEntry = entry;
+  mesh.traverse(ch => { ch.userData.furnitureEntry = entry; });
+
+  furnitureRoot.add(mesh);
+  placedItems.push(entry);
+  selectFurniture(entry);
+  updateBudgetUI();
+  return entry;
+}
+
+function selectFurniture(entry) {
+  selectedFurniture = entry;
+  const selBar = document.getElementById('selBar');
+  if (!entry) {
+    selectionRing.visible = false;
+    selBar.classList.remove('vis');
+    return;
+  }
+  selectionRing.position.set(entry.group.position.x, 0.025, entry.group.position.z);
+  selectionRing.visible = (mode === 'interior');
+  const title = lang === 'ro' ? entry.meta.nameRo : entry.meta.nameEn;
+  document.getElementById('selMeta').innerHTML = `${title} · <span>${entry.meta.price.toLocaleString('ro-RO')} €</span>`;
+  document.querySelectorAll('#itemSwatches .swatch-dot').forEach(dot => {
+    dot.classList.toggle('active', dot.dataset.hex.toLowerCase() === entry.color.toLowerCase());
+  });
+  selBar.classList.add('vis');
+}
+
+function clearAllFurniture() {
+  while (placedItems.length) {
+    const it = placedItems.pop();
+    furnitureRoot.remove(it.group);
+  }
+  selectFurniture(null);
+  updateBudgetUI();
+}
+
+function applyPreset(presetKey) {
+  document.querySelectorAll('#presetGrid button').forEach(b => b.classList.toggle('active', b.dataset.preset === presetKey));
+  clearAllFurniture();
+  if (presetKey === 'empty') {
+    document.getElementById('emptyBanner').style.display = 'block';
+    updateBudgetUI();
+    return;
+  }
+  document.getElementById('emptyBanner').style.display = 'none';
+  const layouts = {
+    scandi: [
+      ['kitchen', [-1.75, -3.25], 0, '#f3f0ea'],
+      ['dining', [-0.45, -2.15], 0, '#c59b6d'],
+      ['sofa', [-2.55, 1.35], 0, '#d6c7b2'],
+      ['table_rug', [-2.05, 0.2], 0, '#c59b6d'],
+      ['tv_unit', [-2.05, -0.95], 0, '#c59b6d'],
+      ['bed', [3.45, -2.0], -Math.PI / 2, '#d6c7b2'],
+      ['wardrobe', [1.55, -3.38], 0, '#f3f0ea'],
+      ['desk', [3.65, 1.3], -Math.PI / 2, '#c59b6d'],
+      ['plant', [-4.35, 2.05], 0, '#3f7d4c'],
+      ['lamp', [-4.15, 1.05], 0, '#2d3138']
+    ],
+    luxury: [
+      ['kitchen', [-1.75, -3.25], 0, '#2d3138'],
+      ['dining', [-0.45, -2.15], 0, '#6e4b32'],
+      ['sofa', [-2.55, 1.35], 0, '#2c5568'],
+      ['table_rug', [-2.05, 0.2], 0, '#2d3138'],
+      ['tv_unit', [-2.05, -0.95], 0, '#6e4b32'],
+      ['bed', [3.45, -2.0], -Math.PI / 2, '#2d3138'],
+      ['wardrobe', [1.55, -3.38], 0, '#6e4b32'],
+      ['desk', [3.65, 1.3], -Math.PI / 2, '#6e4b32'],
+      ['plant', [-4.35, 2.05], 0, '#3f7d4c'],
+      ['lamp', [2.1, -2.9], 0, '#2d3138']
+    ],
+    family: [
+      ['kitchen', [-1.75, -3.25], 0, '#7d9684'],
+      ['dining', [-0.45, -2.15], 0, '#c59b6d'],
+      ['sofa', [-2.55, 1.35], 0, '#7d9684'],
+      ['table_rug', [-2.05, 0.2], 0, '#c59b6d'],
+      ['tv_unit', [-2.05, -0.95], 0, '#2d3138'],
+      ['bed', [3.45, -2.0], -Math.PI / 2, '#7d9684'],
+      ['wardrobe', [1.55, -3.38], 0, '#c59b6d'],
+      ['wardrobe', [1.25, 1.4], Math.PI / 2, '#c59b6d'],
+      ['desk', [3.75, 1.4], -Math.PI / 2, '#c59b6d'],
+      ['plant', [-4.35, 2.05], 0, '#3f7d4c']
+    ]
+  };
+  (layouts[presetKey] || []).forEach(([id, pos, rot, col]) => addFurnitureItem(id, pos, rot, col));
+  selectFurniture(null);
+}
+
+/* ---------- UI Builders & Event Wiring ---------- */
+function renderUnitList() {
+  const list = document.getElementById('unitList');
+  list.innerHTML = '';
+  const flLabel = selectedFloor === 0 ? (lang === 'ro' ? 'Parter' : 'Ground') : `${lang === 'ro' ? 'Etaj' : 'Floor'} ${selectedFloor}`;
+  document.getElementById('extFloorTag').textContent = flLabel;
+
+  const filtered = COMPLEX_UNITS.filter(u => {
+    if (u.floor !== selectedFloor) return false;
+    if (unitFilter === 'avail') return u.status === 'avail';
+    if (unitFilter === '2cam') return u.type === '2cam';
+    if (unitFilter === '3cam') return u.type === '3cam';
+    if (unitFilter === 'ph') return u.type === 'ph';
+    return true;
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = `<div style="font-size:11.5px;color:var(--muted);padding:8px 4px">${lang === 'ro' ? 'Nicio unitate pentru acest filtru pe etajul selectat.' : 'No matching units on this floor.'}</div>`;
+    return;
+  }
+
+  filtered.forEach(u => {
+    const dotCol = u.status === 'avail' ? '#22c55e' : (u.status === 'reserved' ? '#f59e0b' : '#64748b');
+    const stText = u.status === 'avail' ? (lang === 'ro' ? 'Disponibil' : 'Available')
+      : (u.status === 'reserved' ? (lang === 'ro' ? 'Rezervat' : 'Reserved') : (lang === 'ro' ? 'Vândut' : 'Sold'));
+    const card = document.createElement('div');
+    card.className = 'unit-card' + (selectedUnit && selectedUnit.id === u.id ? ' sel' : '');
+    card.innerHTML = `
+      <div class="uc-top">
+        <span><span class="u-dot" style="background:${dotCol}"></span>Ap. ${u.id} · ${u.rooms} ${lang === 'ro' ? 'Cam' : 'Rm'}</span>
+        <span style="color:var(--accent)">${u.price.toLocaleString('ro-RO')} €</span>
+      </div>
+      <div class="uc-sub">
+        <span>${u.usable} m² + ${u.terrace} m² terasă · ${u.orient}</span>
+        <span>${stText}</span>
+      </div>`;
+    card.addEventListener('click', () => {
+      selectedUnit = u;
+      renderUnitList();
+      updateUnitHeaderAndBudget();
+    });
+    list.appendChild(card);
+  });
+}
+
+function renderCatalog() {
+  const list = document.getElementById('catList');
+  list.innerHTML = '';
+  FURNITURE_CATALOG.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'cat-item';
+    const nm = lang === 'ro' ? item.nameRo : item.nameEn;
+    row.innerHTML = `
+      <div class="cat-info">
+        <div class="cat-name">${nm}</div>
+        <div class="cat-price">${item.price.toLocaleString('ro-RO')} €</div>
+      </div>
+      <button class="add-btn">${lang === 'ro' ? '+ Adaugă' : '+ Add'}</button>`;
+    row.querySelector('button').addEventListener('click', () => {
+      document.getElementById('emptyBanner').style.display = 'none';
+      document.querySelectorAll('#presetGrid button').forEach(b => b.classList.remove('active'));
+      addFurnitureItem(item.id);
+    });
+    list.appendChild(row);
+  });
+}
+
+function renderItemSwatches() {
+  const wrapSw = document.getElementById('itemSwatches');
+  wrapSw.innerHTML = '';
+  SWATCH_COLORS.forEach(sw => {
+    const b = document.createElement('button');
+    b.className = 'swatch-dot';
+    b.style.background = sw.hex;
+    b.title = sw.name;
+    b.dataset.hex = sw.hex;
+    b.addEventListener('click', () => {
+      if (!selectedFurniture) return;
+      selectedFurniture.color = sw.hex;
+      selectedFurniture.group.traverse(ch => {
+        if (ch.isMesh && ch.userData.isMainColor) ch.material.color.set(sw.hex);
       });
-      selBar.classList.add('visible');
-    }
-
-    function applyPreset(key) {
-      while (placedItems.length) {
-        const it = placedItems.pop();
-        furnitureRoot.remove(it.mesh);
-      }
-      selectItem(null);
-      (PRESETS[key] || []).forEach(p => addFurniture(p.type, p.x, p.z, p.rot, p.color));
-      updateBudget();
-    }
-
-    function updateBudget() {
-      const unit = UNITS.find(u => u.id === selectedUnitId) || UNITS[6];
-      const furnTotal = placedItems.reduce((s, it) => s + it.cat.price, 0);
-      const count = placedItems.length;
-      document.getElementById('lblFurnishCount').textContent =
-        lang === 'ro' ? `Mobilier configurat (${count} piese)` : `Furniture placed (${count} items)`;
-      document.getElementById('valFurnish').textContent = `${furnTotal.toLocaleString('ro-RO')} €`;
-      document.getElementById('lblAptBase').textContent = `${unit.rooms} (${unit.area})`;
-      document.querySelector('#lblAptBase + strong').textContent = `${unit.price.toLocaleString('ro-RO')} €`;
-      document.getElementById('valTotal').textContent = `${(unit.price + furnTotal).toLocaleString('ro-RO')} €`;
-    }
-
-    // ---------------------------------------------------------
-    // 6. Raycasting & Dragging in Interior Mode
-    // ---------------------------------------------------------
-    const raycaster = new THREE.Raycaster();
-    const pointerNdc = new THREE.Vector2();
-    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const hitVec = new THREE.Vector3();
-    let draggingItem = null;
-    const dragOffset = new THREE.Vector3();
-
-    function setNdc(ev) {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-    }
-
-    function findItemFromObject(obj) {
-      let cur = obj;
-      while (cur) {
-        if (cur.userData && cur.userData.itemRef) return cur.userData.itemRef;
-        cur = cur.parent;
-      }
-      return null;
-    }
-
-    renderer.domElement.addEventListener('pointerdown', (ev) => {
-      if (appMode !== 'interior' || camMode !== 'orbit') return;
-      setNdc(ev);
-      raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(furnitureRoot.children, true);
-      if (hits.length > 0) {
-        const item = findItemFromObject(hits[0].object);
-        if (item) {
-          selectItem(item);
-          draggingItem = item;
-          orbit.enabled = false;
-          wrap.classList.add('dragging');
-          if (raycaster.ray.intersectPlane(floorPlane, hitVec)) {
-            dragOffset.copy(item.mesh.position).sub(hitVec);
-          }
-          return;
-        }
-      }
-      selectItem(null);
+      selectFurniture(selectedFurniture);
     });
+    wrapSw.appendChild(b);
+  });
+}
 
-    window.addEventListener('pointermove', (ev) => {
-      if (camMode === 'walk' && walkLookDown) {
-        const dx = ev.clientX - walkLastX;
-        const dy = ev.clientY - walkLastY;
-        walkLastX = ev.clientX;
-        walkLastY = ev.clientY;
-        walkYaw -= dx * 0.0038;
-        walkPitch = Math.max(-0.85, Math.min(0.85, walkPitch - dy * 0.0032));
-        return;
-      }
-      if (!draggingItem) return;
-      setNdc(ev);
-      raycaster.setFromCamera(pointerNdc, camera);
-      if (raycaster.ray.intersectPlane(floorPlane, hitVec)) {
-        const nx = Math.max(-4.45, Math.min(4.45, hitVec.x + dragOffset.x));
-        const nz = Math.max(-3.35, Math.min(3.35, hitVec.z + dragOffset.z));
-        draggingItem.mesh.position.set(nx, 0, nz);
-      }
-    });
+function updateUnitHeaderAndBudget() {
+  const aptPrice = selectedUnit ? selectedUnit.price : 132000;
+  const totalArea = selectedUnit ? (selectedUnit.usable + selectedUnit.terrace) : 76;
+  const flLabel = selectedUnit ? (selectedUnit.floor === 0 ? 'P' : `E${selectedUnit.floor}`) : 'E3';
+  const apId = selectedUnit ? selectedUnit.id : '302';
+  document.getElementById('intUnitTitle').textContent = `Ap. ${apId} · ${flLabel} · ${totalArea} m²`;
+  updateBudgetUI();
+}
 
-    window.addEventListener('pointerup', () => {
-      walkLookDown = false;
-      if (draggingItem) {
-        draggingItem = null;
-        orbit.enabled = true;
-        wrap.classList.remove('dragging');
-      }
-    });
+function updateBudgetUI() {
+  const aptPrice = selectedUnit ? selectedUnit.price : 132000;
+  const furnCost = placedItems.reduce((s, it) => s + it.meta.price, 0);
+  const total = aptPrice + furnCost;
+  document.getElementById('bpCountLabel').textContent = `${lang === 'ro' ? 'Piese' : 'Items'}: ${placedItems.length}`;
+  document.getElementById('bpAptPrice').textContent = `Ap: ${aptPrice.toLocaleString('ro-RO')} €`;
+  document.getElementById('bpFurnCost').textContent = `${lang === 'ro' ? 'Mobilare' : 'Furniture'}: ${furnCost.toLocaleString('ro-RO')} €`;
+  document.getElementById('bpTotalCost').textContent = `${lang === 'ro' ? 'Total estimat' : 'Est. total'}: ${total.toLocaleString('ro-RO')} €`;
+}
 
-    // ---------------------------------------------------------
-    // 7. 16mm Wide Walk Mode (84° FOV)
-    // ---------------------------------------------------------
-    const keysDown = new Set();
-    let walkYaw = -Math.PI * 0.15;
-    let walkPitch = -0.04;
-    let walkLookDown = false;
-    let walkLastX = 0, walkLastY = 0;
+function switchMode(newMode) {
+  mode = newMode;
+  if (walkMode && newMode === 'exterior') setWalkMode(false);
+  exteriorGroup.visible = (mode === 'exterior');
+  interiorGroup.visible = (mode === 'interior');
 
-    renderer.domElement.addEventListener('pointerdown', (ev) => {
-      if (camMode === 'walk') {
-        walkLookDown = true;
-        walkLastX = ev.clientX;
-        walkLastY = ev.clientY;
-      }
-    });
+  document.getElementById('tabExterior').classList.toggle('active', mode === 'exterior');
+  document.getElementById('tabInterior').classList.toggle('active', mode === 'interior');
+  document.getElementById('extDrawer').classList.toggle('hidden', mode !== 'exterior');
+  document.getElementById('intDrawer').classList.toggle('hidden', mode !== 'interior');
+  document.getElementById('btnWalk16').style.display = mode === 'interior' ? 'inline-flex' : 'none';
+  document.getElementById('budgetPill').classList.toggle('vis', mode === 'interior');
+  if (mode === 'exterior') selectFurniture(null);
 
-    window.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      keysDown.add(k);
-      if (appMode === 'interior' && selectedItem) {
-        if (k === 'r') {
-          selectedItem.mesh.rotation.y += Math.PI / 4;
-        } else if (e.key === 'Delete' || e.key === 'Backspace') {
-          removeSelectedItem();
-        }
-      }
-    });
-    window.addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
+  if (mode === 'exterior') {
+    camera.fov = 45; camera.updateProjectionMatrix();
+    camera.position.set(27, 19, 30);
+    orbit.target.set(0, 8.5, 0);
+    orbit.maxDistance = 75;
+    orbit.minDistance = 8;
+    document.getElementById('hintPill').innerHTML = lang === 'ro'
+      ? '<b>Ansamblu 3D:</b> Trage pentru rotire · Scroll zoom · Click pe etaj pentru apartamente'
+      : '<b>3D Complex:</b> Drag to orbit · Scroll zoom · Click any floor for units';
+  } else {
+    camera.fov = 45; camera.updateProjectionMatrix();
+    camera.position.set(0, 10.2, 10.6);
+    orbit.target.set(0, 0.3, -0.3);
+    orbit.maxDistance = 26;
+    orbit.minDistance = 3;
+    document.getElementById('hintPill').innerHTML = lang === 'ro'
+      ? '<b>Configurator 3D:</b> Click pe piesă + trage pe podea · <b>R</b> rotește · <b>Del</b> șterge'
+      : '<b>3D Configurator:</b> Click &amp; drag pieces on floor · <b>R</b> rotate · <b>Del</b> remove';
+  }
+  orbit.update();
+}
 
-    function removeSelectedItem() {
-      if (!selectedItem) return;
-      furnitureRoot.remove(selectedItem.mesh);
-      const idx = placedItems.indexOf(selectedItem);
-      if (idx >= 0) placedItems.splice(idx, 1);
-      selectItem(null);
-      updateBudget();
-    }
+/* ---------- 16mm Free-Roam Walk Controller (Interior Only) ---------- */
+let walkYaw = 0, walkPitch = 0;
+let walkLookDrag = false, prevLookX = 0, prevLookY = 0;
+const keysDown = new Set();
 
-    function setCameraMode(nextCam) {
-      camMode = nextCam;
-      const btn = document.getElementById('btnCamToggle');
-      if (camMode === 'walk') {
+function setWalkMode(on) {
+  walkMode = on;
+  const btn = document.getElementById('btnWalk16');
+  btn.classList.toggle('active', on);
+  btn.textContent = on
+    ? (lang === 'ro' ? '📐 Machetă 3D' : '📐 Dollhouse 3D')
+    : (lang === 'ro' ? '🚶 Plimbă-te 16mm' : '🚶 Walk 16mm');
+  orbit.enabled = !on;
+  if (on) {
+    selectFurniture(null);
+    camera.fov = 84; // 16mm wide angle perspective
+    camera.updateProjectionMatrix();
+    camera.position.set(-2.3, 1.62, -1.8);
+    walkYaw = 0.22; walkPitch = -0.05;
+    applyWalkOrientation();
+    document.getElementById('hintPill').innerHTML = lang === 'ro'
+      ? '<b>16mm Free Roam:</b> Trage cu mouse-ul pentru privire · <b>WASD / Săgeți</b> deplasare'
+      : '<b>16mm Free Roam:</b> Drag mouse to look around · <b>WASD / Arrows</b> walk';
+  } else {
+    switchMode('interior');
+  }
+}
+
+function applyWalkOrientation() {
+  const euler = new THREE.Euler(walkPitch, walkYaw, 0, 'YXZ');
+  camera.quaternion.setFromEuler(euler);
+}
+
+/* ---------- Raycasting & Direct Floor Dragging ---------- */
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hitPoint = new THREE.Vector3();
+
+function updatePointerNDC(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (walkMode) {
+    walkLookDrag = true;
+    prevLookX = e.clientX; prevLookY = e.clientY;
+    return;
+  }
+  if (mode !== 'interior') return;
+  updatePointerNDC(e);
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(furnitureRoot.children, true);
+  if (hits.length) {
+    const entry = hits[0].object.userData.furnitureEntry;
+    if (entry) {
+      selectFurniture(entry);
+      if (raycaster.ray.intersectPlane(floorPlane, hitPoint)) {
+        dragPlaneOffset.copy(entry.group.position).sub(hitPoint);
+        isDraggingItem = true;
         orbit.enabled = false;
-        camera.fov = 84; // 16mm wide lens
-        camera.updateProjectionMatrix();
-        camera.position.set(-0.6, 1.62, 0.3);
-        walkYaw = 0.28;
-        walkPitch = -0.05;
-        wrap.classList.add('walk');
-        btn.classList.add('active');
-        btn.textContent = I18N[lang].camOrbit;
-        document.getElementById('hudHint').innerHTML = I18N[lang].hintWalk;
-      } else {
-        orbit.enabled = true;
-        camera.fov = 48;
-        camera.updateProjectionMatrix();
-        wrap.classList.remove('walk');
-        btn.classList.remove('active');
-        btn.textContent = I18N[lang].camWalk;
-        if (appMode === 'interior') {
-          camera.position.set(0.5, 10.5, 11.2);
-          orbit.target.set(0, 0.4, 0);
-          document.getElementById('hudHint').innerHTML = I18N[lang].hintInt;
-        }
+        renderer.domElement.style.cursor = 'grabbing';
       }
+      return;
     }
+  }
+  if (e.target === renderer.domElement) selectFurniture(null);
+});
 
-    function switchMode(nextMode) {
-      appMode = nextMode;
-      const isExt = nextMode === 'exterior';
-      exteriorGroup.visible = isExt;
-      interiorGroup.visible = !isExt;
-      document.getElementById('tabExterior').classList.toggle('active', isExt);
-      document.getElementById('tabInterior').classList.toggle('active', !isExt);
-      document.getElementById('panelExterior').style.display = isExt ? 'flex' : 'none';
-      document.getElementById('panelInterior').style.display = isExt ? 'none' : 'flex';
-      document.getElementById('btnCamToggle').style.display = isExt ? 'none' : 'inline-flex';
-      document.getElementById('roomPills').classList.toggle('visible', !isExt);
-
-      const t = I18N[lang];
-      document.getElementById('drawerTitle').textContent = isExt ? t.extTitle : t.intTitle;
-      document.getElementById('drawerSub').textContent = isExt ? t.extSub : t.intSub;
-      document.getElementById('btnEnterApt').textContent = isExt ? t.btnEnter : t.btnSendWa;
-      document.getElementById('hudHint').innerHTML = isExt ? t.hintExt : t.hintInt;
-
-      if (isExt) {
-        setCameraMode('orbit');
-        camera.position.set(22, 16, 26);
-        orbit.target.set(0, 6.5, 0);
-        orbit.minDistance = 8;
-        orbit.maxDistance = 80;
-      } else {
-        setCameraMode('orbit');
-        camera.position.set(0.5, 10.5, 11.2);
-        orbit.target.set(0, 0.4, 0);
-        orbit.minDistance = 2.5;
-        orbit.maxDistance = 26;
-      }
+window.addEventListener('pointermove', e => {
+  if (walkMode && walkLookDrag) {
+    const dx = e.clientX - prevLookX, dy = e.clientY - prevLookY;
+    prevLookX = e.clientX; prevLookY = e.clientY;
+    walkYaw -= dx * 0.0042;
+    walkPitch = THREE.MathUtils.clamp(walkPitch - dy * 0.0036, -0.95, 0.95);
+    applyWalkOrientation();
+    return;
+  }
+  if (isDraggingItem && selectedFurniture) {
+    updatePointerNDC(e);
+    raycaster.setFromCamera(pointerNDC, camera);
+    if (raycaster.ray.intersectPlane(floorPlane, hitPoint)) {
+      const nx = THREE.MathUtils.clamp(hitPoint.x + dragPlaneOffset.x, -4.5, 4.5);
+      const nz = THREE.MathUtils.clamp(hitPoint.z + dragPlaneOffset.z, -3.3, 3.3);
+      selectedFurniture.group.position.set(nx, 0, nz);
+      selectionRing.position.set(nx, 0.025, nz);
     }
+  }
+});
 
-    // ---------------------------------------------------------
-    // 8. UI Wiring
-    // ---------------------------------------------------------
-    function renderFloorChips() {
-      const holder = document.getElementById('floorChips');
-      holder.innerHTML = '';
-      for (let f = 0; f <= 6; f++) {
-        const b = document.createElement('button');
-        b.className = 'chip floor-btn' + (selectedFloor === f ? ' active' : '');
-        b.textContent = f === 0 ? 'P' : `E${f}`;
-        b.onclick = () => {
-          selectedFloor = f;
-          if (extHighlightBand) extHighlightBand.position.y = f * 3.1 + 3.1 / 2 + 0.12;
-          renderFloorChips();
-          renderUnits();
-        };
-        holder.appendChild(b);
-      }
-    }
+window.addEventListener('pointerup', () => {
+  walkLookDrag = false;
+  if (isDraggingItem) {
+    isDraggingItem = false;
+    if (!walkMode) orbit.enabled = true;
+    renderer.domElement.style.cursor = 'default';
+  }
+});
 
-    function renderUnits() {
-      const holder = document.getElementById('unitList');
-      holder.innerHTML = '';
-      const filtered = UNITS.filter(u => {
-        if (u.floor !== selectedFloor && unitFilter === 'all') {
-          // Prioritize selected floor first, or allow seeing selected floor units
-          return u.floor === selectedFloor;
-        }
-        if (unitFilter === 'avail') return u.status === 'avail';
-        if (unitFilter === '2cam') return u.type === '2cam';
-        if (unitFilter === '3cam') return u.type === '3cam';
-        if (unitFilter === 'pent') return u.type === 'pent';
-        return u.floor === selectedFloor;
-      });
-      const list = filtered.length ? filtered : UNITS.filter(u => u.floor === selectedFloor);
-      list.forEach(u => {
-        const card = document.createElement('div');
-        card.className = 'unit-card' + (u.id === selectedUnitId ? ' selected' : '');
-        const badgeCls = u.status === 'avail' ? 'avail' : u.status === 'res' ? 'res' : 'sold';
-        const badgeTxt = u.status === 'avail' ? 'Disponibil' : u.status === 'res' ? 'Rezervat' : 'Vândut';
-        card.innerHTML = `
-          <div class="unit-row">
-            <span class="unit-name">${u.id} · Etaj ${u.floor === 0 ? 'Parter' : u.floor}</span>
-            <span class="badge ${badgeCls}">${badgeTxt}</span>
-          </div>
-          <div class="unit-meta">${u.rooms} · ${u.area} · ${u.orient}</div>
-          <div class="unit-row">
-            <span class="unit-price">${u.price.toLocaleString('ro-RO')} €</span>
-            <span style="font-size:11px;font-weight:700;color:#b45309;">Configurează 3D →</span>
-          </div>
-        `;
-        card.onclick = () => {
-          selectedUnitId = u.id;
-          selectedFloor = u.floor;
-          if (extHighlightBand) extHighlightBand.position.y = u.floor * 3.1 + 3.1 / 2 + 0.12;
-          renderFloorChips();
-          renderUnits();
-          updateBudget();
-        };
-        holder.appendChild(card);
-      });
-    }
+/* ---------- UI Event Bindings ---------- */
+document.getElementById('tabExterior').addEventListener('click', () => switchMode('exterior'));
+document.getElementById('tabInterior').addEventListener('click', () => switchMode('interior'));
+document.getElementById('btnEnterApt').addEventListener('click', () => switchMode('interior'));
+document.getElementById('btnWalk16').addEventListener('click', () => setWalkMode(!walkMode));
 
-    function renderCatalog() {
-      const grid = document.getElementById('catalogGrid');
-      grid.innerHTML = '';
-      CATALOG.forEach(c => {
-        const btn = document.createElement('button');
-        btn.className = 'cat-item';
-        btn.innerHTML = `
-          <span class="cat-ico">${c.icon}</span>
-          <span class="cat-name">+ ${lang === 'ro' ? c.name : c.nameEn}</span>
-          <span class="cat-price">${c.price.toLocaleString('ro-RO')} €</span>
-        `;
-        btn.onclick = () => {
-          const jx = (Math.random() - 0.5) * 2.2;
-          const jz = -1.2 + (Math.random() - 0.5) * 1.4;
-          const item = addFurniture(c.type, jx, jz, 0, c.defaultColor);
-          selectItem(item);
-        };
-        grid.appendChild(btn);
-      });
-    }
+document.getElementById('extFloorBar').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-fl]');
+  if (!btn) return;
+  selectedFloor = parseInt(btn.dataset.fl, 10);
+  document.querySelectorAll('#extFloorBar button').forEach(b => b.classList.toggle('active', b === btn));
+  updateFloorHighlightBand();
+  renderUnitList();
+});
 
-    function renderSwatches() {
-      const holder = document.getElementById('selSwatches');
-      holder.innerHTML = '';
-      SWATCHES.forEach(s => {
-        const sw = document.createElement('button');
-        sw.className = 'swatch';
-        sw.title = s.name;
-        sw.dataset.hex = String(s.hex);
-        sw.style.background = '#' + s.hex.toString(16).padStart(6, '0');
-        sw.onclick = () => {
-          if (!selectedItem) return;
-          selectedItem.color = s.hex;
-          selectedItem.mesh.traverse(obj => {
-            if (obj.isMesh && obj.userData.recolor && obj.material) {
-              obj.material.color.setHex(s.hex);
-            }
-          });
-          selectItem(selectedItem);
-        };
-        holder.appendChild(sw);
-      });
-    }
+document.getElementById('extFilters').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-flt]');
+  if (!btn) return;
+  unitFilter = btn.dataset.flt;
+  document.querySelectorAll('#extFilters button').forEach(b => b.classList.toggle('active', b === btn));
+  renderUnitList();
+});
 
-    document.getElementById('tabExterior').onclick = () => switchMode('exterior');
-    document.getElementById('tabInterior').onclick = () => switchMode('interior');
-    document.getElementById('btnCamToggle').onclick = () => setCameraMode(camMode === 'orbit' ? 'walk' : 'orbit');
-    document.getElementById('btnRotate').onclick = () => {
-      if (selectedItem) selectedItem.mesh.rotation.y += Math.PI / 4;
-    };
-    document.getElementById('btnDelete').onclick = removeSelectedItem;
-    document.getElementById('btnCollapse').onclick = () => document.getElementById('mainDrawer').classList.add('collapsed');
-    document.getElementById('btnOpenDrawer').onclick = () => document.getElementById('mainDrawer').classList.remove('collapsed');
+document.getElementById('presetGrid').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-preset]');
+  if (btn) applyPreset(btn.dataset.preset);
+});
 
-    document.getElementById('btnEnterApt').onclick = () => {
-      if (appMode === 'exterior') {
-        switchMode('interior');
-      } else {
-        const furnTotal = placedItems.reduce((s, it) => s + it.cat.price, 0);
-        const unit = UNITS.find(u => u.id === selectedUnitId) || UNITS[6];
-        const msg = encodeURIComponent(
-          `Bună ziua! Am configurat apartamentul ${unit.id} (${unit.area}) în Ozana Park Residence cu ${placedItems.length} piese de mobilier (${furnTotal.toLocaleString('ro-RO')} €), total ${(unit.price + furnTotal).toLocaleString('ro-RO')} €. Aș dori oferta completă!`
-        );
-        window.open(`https://wa.me/40773868325?text=${msg}`, '_blank', 'noopener');
-      }
-    };
+document.getElementById('floorFinRow').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-floor]');
+  if (!btn) return;
+  document.querySelectorAll('#floorFinRow .fin-btn').forEach(b => b.classList.toggle('active', b === btn));
+  const f = btn.dataset.floor;
+  if (f === 'oak') floorMat.map = makeParquetTexture('#c59b6d', '#8e673e');
+  else if (f === 'walnut') floorMat.map = makeParquetTexture('#6e4b32', '#3f2818');
+  else floorMat.map = makeTileTexture('#ddd3c2', '#b3a794');
+  floorMat.needsUpdate = true;
+});
 
-    document.querySelectorAll('#filterChips .chip').forEach(ch => {
-      ch.onclick = () => {
-        document.querySelectorAll('#filterChips .chip').forEach(x => x.classList.remove('active'));
-        ch.classList.add('active');
-        unitFilter = ch.dataset.filter;
-        renderUnits();
-      };
-    });
+document.getElementById('wallFinRow').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-wall]');
+  if (!btn) return;
+  document.querySelectorAll('#wallFinRow .fin-btn').forEach(b => b.classList.toggle('active', b === btn));
+  const w = btn.dataset.wall;
+  wallMat.color.set(w === 'warm' ? '#f5f2eb' : (w === 'greige' ? '#ded8ce' : '#d6dfd6'));
+});
 
-    document.querySelectorAll('#presetChips .chip').forEach(ch => {
-      ch.onclick = () => {
-        document.querySelectorAll('#presetChips .chip').forEach(x => x.classList.remove('active'));
-        ch.classList.add('active');
-        applyPreset(ch.dataset.preset);
-      };
-    });
+document.getElementById('btnRotate').addEventListener('click', () => {
+  if (!selectedFurniture) return;
+  selectedFurniture.group.rotation.y += Math.PI / 4;
+});
 
-    document.querySelectorAll('[data-floor]').forEach(ch => {
-      ch.onclick = () => {
-        document.querySelectorAll('[data-floor]').forEach(x => x.classList.remove('active'));
-        ch.classList.add('active');
-        const map = { oak: 0xd4b483, walnut: 0x7c5840, marble: 0xe7e5e4 };
-        if (aptFloorMesh) aptFloorMesh.material.color.setHex(map[ch.dataset.floor] || 0xd4b483);
-      };
-    });
+document.getElementById('btnDup').addEventListener('click', () => {
+  if (!selectedFurniture) return;
+  const p = selectedFurniture.group.position;
+  addFurnitureItem(selectedFurniture.typeId, [p.x + 0.35, p.z + 0.35], selectedFurniture.group.rotation.y, selectedFurniture.color);
+});
 
-    document.querySelectorAll('[data-wall]').forEach(ch => {
-      ch.onclick = () => {
-        document.querySelectorAll('[data-wall]').forEach(x => x.classList.remove('active'));
-        ch.classList.add('active');
-        const map = { warm: 0xf7f5f0, greige: 0xd6d3cd, sage: 0xd9e4dc };
-        aptWallMats.forEach(m => m.color.setHex(map[ch.dataset.wall] || 0xf7f5f0));
-      };
-    });
+document.getElementById('btnDel').addEventListener('click', () => {
+  if (!selectedFurniture) return;
+  const idx = placedItems.indexOf(selectedFurniture);
+  if (idx >= 0) placedItems.splice(idx, 1);
+  furnitureRoot.remove(selectedFurniture.group);
+  selectFurniture(null);
+  updateBudgetUI();
+});
 
-    document.querySelectorAll('#roomPills .btn-pill').forEach(b => {
-      b.onclick = () => {
-        setCameraMode('orbit');
-        const r = b.dataset.room;
-        if (r === 'overview') { camera.position.set(0.5, 10.5, 11.2); orbit.target.set(0, 0.4, 0); }
-        if (r === 'living')   { camera.position.set(1.2, 4.2, 3.8);   orbit.target.set(0.8, 0.5, -1.8); }
-        if (r === 'bedroom')  { camera.position.set(-2.2, 4.4, -1.6); orbit.target.set(-3.2, 0.5, 2.0); }
-        if (r === 'office')   { camera.position.set(1.4, 4.4, -1.2);  orbit.target.set(2.8, 0.5, 2.3); }
-      };
-    });
+// Drawer collapse toggles
+['ext', 'int'].forEach(prefix => {
+  const dr = document.getElementById(prefix + 'Drawer');
+  const tg = document.getElementById(prefix + 'Toggle');
+  tg.addEventListener('click', () => {
+    dr.classList.toggle('collapsed');
+    const isCol = dr.classList.contains('collapsed');
+    tg.textContent = isCol ? (lang === 'ro' ? '▸ Deschide' : '▸ Open') : (lang === 'ro' ? '▾ Ascunde' : '▾ Hide');
+  });
+  if (window.innerWidth <= 768) {
+    dr.classList.add('collapsed');
+    tg.textContent = '▸ Deschide';
+  }
+});
 
-    document.getElementById('btnLang').onclick = () => {
-      lang = lang === 'ro' ? 'en' : 'ro';
-      document.getElementById('btnLang').textContent = lang.toUpperCase();
-      const t = I18N[lang];
-      document.getElementById('btnBackOzana').textContent = t.back;
-      document.getElementById('tabExterior').textContent = t.tabExt;
-      document.getElementById('tabInterior').textContent = t.tabInt;
-      renderCatalog();
-      updateBudget();
-      switchMode(appMode);
-    };
+// Language Toggle
+document.getElementById('btnLang').addEventListener('click', () => {
+  lang = lang === 'ro' ? 'en' : 'ro';
+  document.getElementById('btnLang').textContent = lang.toUpperCase();
+  document.querySelectorAll('[data-ro][data-en]').forEach(el => {
+    el.innerHTML = el.dataset[lang];
+  });
+  renderUnitList();
+  renderCatalog();
+  updateUnitHeaderAndBudget();
+  if (selectedFurniture) selectFurniture(selectedFurniture);
+  if (walkMode) setWalkMode(true); else switchMode(mode);
+});
 
-    // Init
-    renderFloorChips();
-    renderUnits();
-    renderCatalog();
-    renderSwatches();
-    applyPreset('scandi');
+// Keyboard shortcuts
+window.addEventListener('keydown', e => {
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  keysDown.add(e.code);
+  if (e.key === 'r' || e.key === 'R') {
+    if (selectedFurniture) selectedFurniture.group.rotation.y += Math.PI / 4;
+  } else if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (selectedFurniture) document.getElementById('btnDel').click();
+  } else if (e.key === 'Escape') {
+    if (walkMode) setWalkMode(false);
+    else selectFurniture(null);
+  }
+});
+window.addEventListener('keyup', e => keysDown.delete(e.code));
 
-    // Resize & Animation Loop
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
-    let lastT = performance.now();
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastT) / 1000);
-      lastT = now;
+/* ---------- Main Animation Loop ---------- */
+const clock = new THREE.Clock();
+const moveFwd = new THREE.Vector3();
+const moveRight = new THREE.Vector3();
 
-      if (camMode === 'walk') {
-        const speed = 3.2 * dt;
-        const fwdX = -Math.sin(walkYaw);
-        const fwdZ = -Math.cos(walkYaw);
-        const rightX = Math.cos(walkYaw);
-        const rightZ = -Math.sin(walkYaw);
-        let mx = 0, mz = 0;
-        if (keysDown.has('w') || keysDown.has('arrowup'))    { mx += fwdX; mz += fwdZ; }
-        if (keysDown.has('s') || keysDown.has('arrowdown'))  { mx -= fwdX; mz -= fwdZ; }
-        if (keysDown.has('d') || keysDown.has('arrowright')) { mx += rightX; mz += rightZ; }
-        if (keysDown.has('a') || keysDown.has('arrowleft'))  { mx -= rightX; mz -= rightZ; }
-        if (mx !== 0 || mz !== 0) {
-          const len = Math.hypot(mx, mz) || 1;
-          camera.position.x = Math.max(-4.65, Math.min(4.65, camera.position.x + (mx / len) * speed));
-          camera.position.z = Math.max(-3.45, Math.min(3.45, camera.position.z + (mz / len) * speed));
-        }
-        const euler = new THREE.Euler(walkPitch, walkYaw, 0, 'YXZ');
-        camera.quaternion.setFromEuler(euler);
-      } else {
-        orbit.update();
-      }
-      renderer.render(scene, camera);
-    }
-    animate(performance.now());
-  </script>
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (mode === 'exterior' && floorHighlightBand) {
+    floorHighlightBand.position.y += (targetBandY - floorHighlightBand.position.y) * Math.min(1, dt * 10);
+  }
+
+  if (walkMode && mode === 'interior') {
+    const speed = (keysDown.has('ShiftLeft') || keysDown.has('ShiftRight')) ? 4.2 : 2.5;
+    moveFwd.set(-Math.sin(walkYaw), 0, -Math.cos(walkYaw));
+    moveRight.set(Math.cos(walkYaw), 0, -Math.sin(walkYaw));
+    if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) camera.position.addScaledVector(moveFwd, speed * dt);
+    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) camera.position.addScaledVector(moveFwd, -speed * dt);
+    if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) camera.position.addScaledVector(moveRight, speed * dt);
+    if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) camera.position.addScaledVector(moveRight, -speed * dt);
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -4.65, 4.65);
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3.45, 3.55);
+    camera.position.y = 1.62;
+  } else {
+    orbit.update();
+  }
+
+  renderer.render(scene, camera);
+}
+
+// Boot
+renderUnitList();
+renderCatalog();
+renderItemSwatches();
+updateUnitHeaderAndBudget();
+switchMode('exterior');
+animate();
+</script>
 </body>
 </html>
