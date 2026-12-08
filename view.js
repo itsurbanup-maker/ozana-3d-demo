@@ -159,37 +159,104 @@ document.addEventListener('pointerlockchange', () => {
 // the browser refused to capture the mouse: show the start screen, whose click captures it
 document.addEventListener('pointerlockerror', () => { if (!isEmbed && !topView && !measuring && !finishing && !tour) $('overlay').style.display = 'flex'; });
 addEventListener('mousemove', (e) => {
-  if (tour || (!locked && !(!topView && e.buttons))) return;      // drag-to-look works in walk/measure even without pointer lock
+  if (tour || !locked) return;
   p.yaw -= e.movementX * 0.0022;
   p.pitch = Math.max(-1.4, Math.min(1.4, p.pitch - e.movementY * 0.0022));
 });
-// touch: left half = move stick, right half = look
-const touch = { move: null, look: null, mx: 0, my: 0 };
-canvas.addEventListener('touchstart', (e) => {
-  for (const t of e.changedTouches) {
-    if (t.clientX < innerWidth / 2 && !touch.move) touch.move = { id: t.identifier, x: t.clientX, y: t.clientY };
-    else if (!touch.look) touch.look = { id: t.identifier, x: t.clientX, y: t.clientY };
+// ---- PS5 DualSense Virtual Joystick (move ONLY) + Full-Screen Drag Look (look ONLY, multi-touch safe)
+const touch = { mx: 0, my: 0 };
+const joyBase = $('ps5JoyBase'), joyKnob = $('ps5JoyKnob');
+const joyDirs = joyBase ? {
+  n: joyBase.querySelector('.joy-dir.n'),
+  s: joyBase.querySelector('.joy-dir.s'),
+  e: joyBase.querySelector('.joy-dir.e'),
+  w: joyBase.querySelector('.joy-dir.w'),
+} : null;
+let joyPid = null, lookPid = null, lookX = 0, lookY = 0;
+
+function resetJoy() {
+  joyPid = null;
+  touch.mx = 0; touch.my = 0;
+  if (!joyBase || !joyKnob) return;
+  joyBase.classList.remove('active');
+  joyKnob.classList.add('spring');
+  joyKnob.style.transform = 'translate3d(0px, 0px, 0px)';
+  if (joyDirs) Object.values(joyDirs).forEach((el) => el?.classList.remove('lit'));
+}
+function syncJoyVis() {
+  document.body.classList.toggle('top-view', topView);
+  document.body.classList.toggle('tour-live', !!tour);
+  if (topView || tour) resetJoy();
+}
+function updateJoyFromPointer(clientX, clientY) {
+  if (!joyBase || !joyKnob) return;
+  const r = joyBase.getBoundingClientRect();
+  const dx = clientX - (r.left + r.width / 2);
+  const dy = clientY - (r.top + r.height / 2);
+  const MAX_R = 34;
+  const dist = Math.hypot(dx, dy);
+  const clamped = Math.min(dist, MAX_R);
+  const nx = dist > 0.001 ? (dx / dist) * clamped : 0;
+  const ny = dist > 0.001 ? (dy / dist) * clamped : 0;
+  joyKnob.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0px)`;
+  const norm = dist / MAX_R;
+  if (norm < 0.08 || dist < 0.001) {
+    touch.mx = 0; touch.my = 0;
+  } else {
+    const gain = Math.pow(Math.min(1, (norm - 0.08) / 0.92), 1.25);
+    touch.mx = (dx / dist) * gain;
+    touch.my = (dy / dist) * gain;
   }
-}, { passive: true });
-canvas.addEventListener('touchmove', (e) => {
-  if (topView) return;
-  for (const t of e.changedTouches) {
-    if (touch.move && t.identifier === touch.move.id) {
-      touch.mx = Math.max(-1, Math.min(1, (t.clientX - touch.move.x) / 60));
-      touch.my = Math.max(-1, Math.min(1, (t.clientY - touch.move.y) / 60));
-    } else if (touch.look && t.identifier === touch.look.id) {
-      p.yaw -= (t.clientX - touch.look.x) * 0.005;
-      p.pitch = Math.max(-1.4, Math.min(1.4, p.pitch - (t.clientY - touch.look.y) * 0.005));
-      touch.look.x = t.clientX; touch.look.y = t.clientY;
-    }
+  if (joyDirs) {
+    joyDirs.n?.classList.toggle('lit', touch.my < -0.25);
+    joyDirs.s?.classList.toggle('lit', touch.my > 0.25);
+    joyDirs.e?.classList.toggle('lit', touch.mx > 0.25);
+    joyDirs.w?.classList.toggle('lit', touch.mx < -0.25);
   }
-}, { passive: true });
-canvas.addEventListener('touchend', (e) => {
-  for (const t of e.changedTouches) {
-    if (touch.move && t.identifier === touch.move.id) { touch.move = null; touch.mx = touch.my = 0; }
-    if (touch.look && t.identifier === touch.look.id) touch.look = null;
-  }
+}
+if (joyBase) {
+  joyBase.addEventListener('pointerdown', (e) => {
+    if (topView || tour) return;
+    e.preventDefault(); e.stopPropagation();
+    joyPid = e.pointerId;
+    joyBase.setPointerCapture?.(e.pointerId);
+    joyBase.classList.add('active');
+    joyKnob?.classList.remove('spring');
+    updateJoyFromPointer(e.clientX, e.clientY);
+  });
+  joyBase.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPid || topView || tour) return;
+    e.preventDefault(); e.stopPropagation();
+    updateJoyFromPointer(e.clientX, e.clientY);
+  });
+  const endJoy = (e) => {
+    if (e.pointerId !== joyPid) return;
+    e.stopPropagation();
+    resetJoy();
+  };
+  joyBase.addEventListener('pointerup', endJoy);
+  joyBase.addEventListener('pointercancel', endJoy);
+  joyBase.addEventListener('lostpointercapture', endJoy);
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (topView || tour || locked || e.pointerId === joyPid) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  lookPid = e.pointerId;
+  lookX = e.clientX; lookY = e.clientY;
+  canvas.setPointerCapture?.(e.pointerId);
 });
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== lookPid || topView || tour || locked) return;
+  const dx = e.clientX - lookX, dy = e.clientY - lookY;
+  lookX = e.clientX; lookY = e.clientY;
+  const sens = e.pointerType === 'touch' ? 0.0046 : 0.0028;
+  p.yaw -= dx * sens;
+  p.pitch = Math.max(-1.4, Math.min(1.4, p.pitch - dy * sens));
+});
+const endLook = (e) => { if (e.pointerId === lookPid) lookPid = null; };
+canvas.addEventListener('pointerup', endLook);
+canvas.addEventListener('pointercancel', endLook);
+canvas.addEventListener('lostpointercapture', endLook);
 
 // ---- top view (dollhouse): storeys above the chosen one are hidden
 const orbit = new OrbitControls(camera, canvas);
@@ -236,6 +303,7 @@ function toggleTop() {
   map.style.display = topView ? 'none' : 'block';
   $('cross').style.display = topView ? 'none' : 'block';
   $('topbtn').textContent = topView ? 'Walk' : 'Top view';
+  syncJoyVis();
 }
 $('topbtn').onclick = toggleTop;
 floors.forEach((f, i) => {
@@ -534,6 +602,7 @@ function startTour(recordVideo = true) {
   if (tour.rec) toggleRec();
   $('tour').textContent = 'Stop tour';
   $('tour').classList.add('live');
+  syncJoyVis();
   if (window.parent !== window) window.parent.postMessage({ type: 'ozana_autotour_state', active: true }, '*');
 }
 function stopTour() {
@@ -543,6 +612,7 @@ function stopTour() {
   $('tour').textContent = 'Tour';
   $('tour').classList.remove('live');
   $('overlay').style.display = isEmbed || locked || topView ? 'none' : 'flex';
+  syncJoyVis();
   if (window.parent !== window) window.parent.postMessage({ type: 'ozana_autotour_state', active: false }, '*');
 }
 function tourStep(dt) {
@@ -835,6 +905,7 @@ window.__orbitFrame = (cx, cy, cz, dist, azim, elev, levelIdx = 0) => {
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 };
 window.__ready = true;
+syncJoyVis();
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();

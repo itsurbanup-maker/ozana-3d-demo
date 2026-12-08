@@ -125,6 +125,22 @@
   .hint-pill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:25;background:rgba(13,17,24,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-size:11.5px;color:#dbe4f0;pointer-events:none;white-space:nowrap}
   .hint-pill b{color:var(--accent)}
 
+  /* PS5 DualSense Virtual Thumbstick (16mm Walk Mode) */
+  #ps5Joy{position:fixed;left:22px;bottom:72px;z-index:42;display:none;flex-direction:column;align-items:center;gap:6px;user-select:none;-webkit-user-select:none;touch-action:none}
+  #ps5Joy.vis{display:flex}
+  #ps5JoyBase{width:112px;height:112px;border-radius:50%;position:relative;background:radial-gradient(circle at 50% 45%,rgba(28,34,48,.78),rgba(10,13,20,.88));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid rgba(255,255,255,.22);box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 0 0 6px rgba(255,255,255,.04);cursor:grab;touch-action:none;transition:border-color .15s,box-shadow .15s}
+  #ps5JoyBase.active{border-color:rgba(255,183,3,.85);box-shadow:0 0 24px rgba(255,183,3,.28),inset 0 0 0 6px rgba(255,183,3,.08);cursor:grabbing}
+  .joy-dir{position:absolute;font-size:9px;line-height:1;color:rgba(255,255,255,.24);pointer-events:none;transition:color .1s}
+  .joy-dir.n{top:7px;left:50%;transform:translateX(-50%)}
+  .joy-dir.s{bottom:7px;left:50%;transform:translateX(-50%)}
+  .joy-dir.e{right:8px;top:50%;transform:translateY(-50%)}
+  .joy-dir.w{left:8px;top:50%;transform:translateY(-50%)}
+  .joy-dir.lit{color:var(--accent);text-shadow:0 0 8px rgba(255,183,3,.7)}
+  #ps5JoyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#475569 0%,#1e293b 52%,#0f172a 100%);border:2px solid rgba(255,255,255,.32);box-shadow:0 6px 16px rgba(0,0,0,.65),inset 0 2px 5px rgba(255,255,255,.22),inset 0 -3px 8px rgba(0,0,0,.6);pointer-events:none}
+  #ps5JoyKnob::after{content:"";position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:radial-gradient(circle at 60% 60%,rgba(255,255,255,.06),rgba(0,0,0,.22))}
+  #ps5JoyKnob.spring{transition:transform .16s cubic-bezier(.22,1,.36,1)}
+  #ps5JoyLbl{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:rgba(241,245,249,.78);background:rgba(12,16,24,.65);padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.12);pointer-events:none}
+
   @media(max-width:1380px){
     .brand-badge{display:none}
   }
@@ -141,6 +157,8 @@
     .budget-pill{bottom:62px;right:8px;padding:7px 11px;min-width:170px}
     .sel-bar{bottom:118px;border-radius:16px;padding:6px 9px}
     .hint-pill{display:none}
+    #ps5Joy{left:14px;bottom:68px}
+    #ps5JoyBase{width:118px;height:118px}
   }
 </style>
 <script type="importmap">
@@ -262,6 +280,18 @@
 <!-- Context Hint Pill -->
 <div class="hint-pill" id="hintPill">
   <b>Ansamblu 3D:</b> Trage pentru rotire · Scroll pentru zoom · Click pe etaj pentru unități
+</div>
+
+<!-- PS5 Virtual Thumbstick (Walk 16mm) -->
+<div id="ps5Joy" aria-label="Joystick deplasare">
+  <div id="ps5JoyBase">
+    <span class="joy-dir n">▲</span>
+    <span class="joy-dir s">▼</span>
+    <span class="joy-dir e">▶</span>
+    <span class="joy-dir w">◀</span>
+    <div id="ps5JoyKnob" class="spring"></div>
+  </div>
+  <span id="ps5JoyLbl" data-ro="DEPLASARE" data-en="WALK">DEPLASARE</span>
 </div>
 
 <script type="module">
@@ -1184,10 +1214,72 @@ function switchMode(newMode) {
   orbit.update();
 }
 
-/* ---------- 16mm Free-Roam Walk Controller (Interior Only) ---------- */
+/* ---------- 16mm Free-Roam Walk Controller + PS5 Virtual Joystick ---------- */
 let walkYaw = 0, walkPitch = 0;
-let walkLookDrag = false, prevLookX = 0, prevLookY = 0;
+let lookPid = null, prevLookX = 0, prevLookY = 0;
+let joyPid = null, joyX = 0, joyY = 0;
 const keysDown = new Set();
+
+const joyWrap = document.getElementById('ps5Joy');
+const joyBase = document.getElementById('ps5JoyBase');
+const joyKnob = document.getElementById('ps5JoyKnob');
+const joyDirs = {
+  n: joyBase.querySelector('.joy-dir.n'),
+  s: joyBase.querySelector('.joy-dir.s'),
+  e: joyBase.querySelector('.joy-dir.e'),
+  w: joyBase.querySelector('.joy-dir.w')
+};
+
+function resetJoy() {
+  joyPid = null; joyX = 0; joyY = 0;
+  joyBase.classList.remove('active');
+  joyKnob.classList.add('spring');
+  joyKnob.style.transform = 'translate3d(0px, 0px, 0px)';
+  Object.values(joyDirs).forEach(el => el && el.classList.remove('lit'));
+}
+
+function updateJoy(clientX, clientY) {
+  const r = joyBase.getBoundingClientRect();
+  const dx = clientX - (r.left + r.width / 2);
+  const dy = clientY - (r.top + r.height / 2);
+  const MAX_R = 34;
+  const dist = Math.hypot(dx, dy);
+  const clamped = Math.min(dist, MAX_R);
+  const nx = dist > 0.001 ? (dx / dist) * clamped : 0;
+  const ny = dist > 0.001 ? (dy / dist) * clamped : 0;
+  joyKnob.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0px)`;
+  const norm = dist / MAX_R;
+  if (norm < 0.08 || dist < 0.001) {
+    joyX = 0; joyY = 0;
+  } else {
+    const gain = Math.pow(Math.min(1, (norm - 0.08) / 0.92), 1.25);
+    joyX = (dx / dist) * gain;
+    joyY = (dy / dist) * gain;
+  }
+  joyDirs.n?.classList.toggle('lit', joyY < -0.25);
+  joyDirs.s?.classList.toggle('lit', joyY > 0.25);
+  joyDirs.e?.classList.toggle('lit', joyX > 0.25);
+  joyDirs.w?.classList.toggle('lit', joyX < -0.25);
+}
+
+joyBase.addEventListener('pointerdown', e => {
+  if (!walkMode || mode !== 'interior') return;
+  e.preventDefault(); e.stopPropagation();
+  joyPid = e.pointerId;
+  joyBase.setPointerCapture?.(e.pointerId);
+  joyBase.classList.add('active');
+  joyKnob.classList.remove('spring');
+  updateJoy(e.clientX, e.clientY);
+});
+joyBase.addEventListener('pointermove', e => {
+  if (e.pointerId !== joyPid || !walkMode || mode !== 'interior') return;
+  e.preventDefault(); e.stopPropagation();
+  updateJoy(e.clientX, e.clientY);
+});
+const endJoy = e => { if (e.pointerId === joyPid) { e.stopPropagation(); resetJoy(); } };
+joyBase.addEventListener('pointerup', endJoy);
+joyBase.addEventListener('pointercancel', endJoy);
+joyBase.addEventListener('lostpointercapture', endJoy);
 
 function setWalkMode(on) {
   walkMode = on;
@@ -1197,7 +1289,14 @@ function setWalkMode(on) {
     ? (lang === 'ro' ? '📐 Machetă 3D' : '📐 Dollhouse 3D')
     : (lang === 'ro' ? '🚶 Plimbă-te 16mm' : '🚶 Walk 16mm');
   orbit.enabled = !on;
+  joyWrap.classList.toggle('vis', on && mode === 'interior');
+  if (!on) resetJoy();
+
+  const intDr = document.getElementById('intDrawer');
+  const intTg = document.getElementById('intToggle');
   if (on) {
+    intDr.classList.add('collapsed');
+    intTg.textContent = lang === 'ro' ? '▸ Deschide' : '▸ Open';
     selectFurniture(null);
     camera.fov = 84; // 16mm wide angle perspective
     camera.updateProjectionMatrix();
@@ -1205,9 +1304,13 @@ function setWalkMode(on) {
     walkYaw = 0.55; walkPitch = -0.06;
     applyWalkOrientation();
     document.getElementById('hintPill').innerHTML = lang === 'ro'
-      ? '<b>16mm Free Roam:</b> Trage cu mouse-ul pentru privire · <b>WASD / Săgeți</b> deplasare'
-      : '<b>16mm Free Roam:</b> Drag mouse to look around · <b>WASD / Arrows</b> walk';
+      ? '<b>16mm Free Roam:</b> 🕹️ Joystick stânga = mers · Trage pe ecran = privire 360° · <b>WASD</b>'
+      : '<b>16mm Free Roam:</b> 🕹️ Left stick = walk · Drag screen = 360° look · <b>WASD</b>';
   } else {
+    if (window.innerWidth > 768) {
+      intDr.classList.remove('collapsed');
+      intTg.textContent = lang === 'ro' ? '▾ Ascunde' : '▾ Hide';
+    }
     switchMode('interior');
   }
 }
@@ -1231,8 +1334,11 @@ function updatePointerNDC(e) {
 
 renderer.domElement.addEventListener('pointerdown', e => {
   if (walkMode) {
-    walkLookDrag = true;
+    if (e.pointerId === joyPid) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    lookPid = e.pointerId;
     prevLookX = e.clientX; prevLookY = e.clientY;
+    renderer.domElement.setPointerCapture?.(e.pointerId);
     return;
   }
   if (mode !== 'interior') return;
@@ -1256,11 +1362,12 @@ renderer.domElement.addEventListener('pointerdown', e => {
 });
 
 window.addEventListener('pointermove', e => {
-  if (walkMode && walkLookDrag) {
+  if (walkMode && e.pointerId === lookPid) {
     const dx = e.clientX - prevLookX, dy = e.clientY - prevLookY;
     prevLookX = e.clientX; prevLookY = e.clientY;
-    walkYaw -= dx * 0.0042;
-    walkPitch = THREE.MathUtils.clamp(walkPitch - dy * 0.0036, -0.95, 0.95);
+    const sens = e.pointerType === 'touch' ? 0.0046 : 0.0032;
+    walkYaw -= dx * sens;
+    walkPitch = THREE.MathUtils.clamp(walkPitch - dy * sens, -0.95, 0.95);
     applyWalkOrientation();
     return;
   }
@@ -1276,14 +1383,16 @@ window.addEventListener('pointermove', e => {
   }
 });
 
-window.addEventListener('pointerup', () => {
-  walkLookDrag = false;
+const endLookOrDrag = e => {
+  if (e.pointerId === lookPid) lookPid = null;
   if (isDraggingItem) {
     isDraggingItem = false;
     if (!walkMode) orbit.enabled = true;
     renderer.domElement.style.cursor = 'default';
   }
-});
+};
+window.addEventListener('pointerup', endLookOrDrag);
+window.addEventListener('pointercancel', endLookOrDrag);
 
 /* ---------- UI Event Bindings ---------- */
 document.getElementById('tabExterior').addEventListener('click', () => switchMode('exterior'));
@@ -1419,10 +1528,17 @@ function animate() {
     const speed = (keysDown.has('ShiftLeft') || keysDown.has('ShiftRight')) ? 4.2 : 2.5;
     moveFwd.set(-Math.sin(walkYaw), 0, -Math.cos(walkYaw));
     moveRight.set(Math.cos(walkYaw), 0, -Math.sin(walkYaw));
-    if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) camera.position.addScaledVector(moveFwd, speed * dt);
-    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) camera.position.addScaledVector(moveFwd, -speed * dt);
-    if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) camera.position.addScaledVector(moveRight, speed * dt);
-    if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) camera.position.addScaledVector(moveRight, -speed * dt);
+    let f = -joyY, s = joyX;
+    if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) f += 1;
+    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) f -= 1;
+    if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) s += 1;
+    if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) s -= 1;
+    const mag = Math.hypot(f, s);
+    if (mag > 0.01) {
+      const k = (speed * dt) / Math.max(1, mag);
+      camera.position.addScaledVector(moveFwd, f * k);
+      camera.position.addScaledVector(moveRight, s * k);
+    }
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -4.65, 4.65);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3.45, 3.55);
     camera.position.y = 1.62;

@@ -43,6 +43,64 @@
   #fin [hidden] { display: none; }
   #fin p { margin: 0; color: #aaa; font-size: 12px; }
   #fwall { width: 40px; height: 26px; padding: 0; border: 0; background: none; }
+  /* PS5 DualSense Virtual Analog Thumbstick (bottom-left walk control) */
+  #ps5Joy {
+    position: fixed; left: 22px; bottom: 72px; z-index: 25;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+    transition: opacity .2s ease;
+  }
+  body.top-view #ps5Joy, body.mapbig #ps5Joy, body.tour-live #ps5Joy {
+    opacity: 0; pointer-events: none;
+  }
+  #ps5JoyBase {
+    width: 112px; height: 112px; border-radius: 50%; position: relative;
+    background: radial-gradient(circle at 50% 45%, rgba(28,34,48,.78), rgba(10,13,20,.88));
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(255,255,255,.22);
+    box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 6px rgba(255,255,255,.04);
+    cursor: grab; touch-action: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  #ps5JoyBase.active {
+    border-color: rgba(255,183,3,.85);
+    box-shadow: 0 0 24px rgba(255,183,3,.28), inset 0 0 0 6px rgba(255,183,3,.08);
+    cursor: grabbing;
+  }
+  .joy-dir {
+    position: absolute; font-size: 9px; line-height: 1; color: rgba(255,255,255,.24);
+    pointer-events: none; transition: color .1s;
+  }
+  .joy-dir.n { top: 7px; left: 50%; transform: translateX(-50%); }
+  .joy-dir.s { bottom: 7px; left: 50%; transform: translateX(-50%); }
+  .joy-dir.e { right: 8px; top: 50%; transform: translateY(-50%); }
+  .joy-dir.w { left: 8px; top: 50%; transform: translateY(-50%); }
+  .joy-dir.lit { color: #ffb703; text-shadow: 0 0 8px rgba(255,183,3,.7); }
+  #ps5JoyKnob {
+    position: absolute; left: 50%; top: 50%; width: 48px; height: 48px;
+    margin: -24px 0 0 -24px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #475569 0%, #1e293b 52%, #0f172a 100%);
+    border: 2px solid rgba(255,255,255,.32);
+    box-shadow: 0 6px 16px rgba(0,0,0,.65), inset 0 2px 5px rgba(255,255,255,.22), inset 0 -3px 8px rgba(0,0,0,.6);
+    pointer-events: none;
+  }
+  #ps5JoyKnob::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px;
+    margin: -14px 0 0 -14px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.16);
+    background: radial-gradient(circle at 60% 60%, rgba(255,255,255,.06), rgba(0,0,0,.22));
+  }
+  #ps5JoyKnob.spring { transition: transform .16s cubic-bezier(.22,1,.36,1); }
+  #ps5JoyLbl {
+    font-size: 9.5px; font-weight: 800; letter-spacing: .12em;
+    color: rgba(241,245,249,.78); background: rgba(12,16,24,.65);
+    padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
+    pointer-events: none;
+  }
+  @media (max-width: 768px) {
+    #ps5Joy { left: 16px; bottom: 86px; }
+    #ps5JoyBase { width: 118px; height: 118px; }
+  }
   @media (max-width: 600px) { #map:not(.big) { width: 130px; height: 130px; bottom: 100px; } }
   @media (pointer: coarse) { .desk { display: none; } }
   @media (pointer: fine) { .touch { display: none; } }
@@ -58,7 +116,7 @@
   <p id="status">Loading…</p>
   <p class="desk"><kbd>W A S D</kbd> walk · <kbd>Mouse</kbd> look · <kbd>Shift</kbd> run · <kbd>T</kbd> top view · <kbd>Esc</kbd> pause</p>
   <p class="desk"><kbd>P</kbd> screenshot · <kbd>R</kbd> start / stop recording · <kbd>M</kbd> map · <kbd>N</kbd> measure · <kbd>F</kbd> finishes · <kbd>G</kbd> guided tour (recorded)</p>
-  <p class="touch">Left thumb: move · right thumb: look</p>
+  <p class="touch">Joystick stânga: deplasare · Trage pe ecran: privire 360°</p>
 </div>
 <div id="room"></div>
 <div id="old" hidden>Built before the latest fixes. <a id="oldlink">Rebuild it</a><button id="oldx" title="Hide" aria-label="Hide">×</button></div>
@@ -70,6 +128,16 @@
   <div class="r"><button id="fsave">Save for the next build</button></div>
   <p id="fmsg">The light stays as built until the next build.</p>
 </div>
-<script type="module" src="view.js?v=7"></script>
+<div id="ps5Joy" aria-label="Joystick deplasare">
+  <div id="ps5JoyBase">
+    <span class="joy-dir n">▲</span>
+    <span class="joy-dir s">▼</span>
+    <span class="joy-dir e">▶</span>
+    <span class="joy-dir w">◀</span>
+    <div id="ps5JoyKnob" class="spring"></div>
+  </div>
+  <span id="ps5JoyLbl">DEPLASARE</span>
+</div>
+<script type="module" src="view.js?v=8"></script>
 </body>
 </html>

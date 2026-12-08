@@ -54,7 +54,7 @@
   .view-layer.pass-through>*{pointer-events:auto}
 
   /* Tab 1: Free Roam Left Drawer + Hint */
-  .drawer-left{position:fixed;top:74px;left:14px;width:274px;max-height:calc(100vh - 148px);display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;transition:transform .2s,width .2s}
+  .drawer-left{position:fixed;top:74px;left:14px;width:274px;max-height:calc(100vh - 285px);display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;transition:transform .2s,width .2s}
   .drawer-left.collapsed{width:auto}
   .drawer-left.collapsed .dl-body{display:none}
   .dl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -324,13 +324,13 @@
   </nav>
 
   <div class="right-pills">
-    <a class="glass-pill action-pill" href="./ansamblu.html?v=4" id="btnAnsamblu" data-ro="🏢 Ansamblu Nou" data-en="🏢 New Complex" style="border-color:rgba(255,183,3,.55);color:var(--accent)">🏢 Ansamblu Nou</a>
+    <a class="glass-pill action-pill" href="./ansamblu.html?v=5" id="btnAnsamblu" data-ro="🏢 Ansamblu Nou" data-en="🏢 New Complex" style="border-color:rgba(255,183,3,.55);color:var(--accent)">🏢 Ansamblu Nou</a>
     <button class="glass-pill action-pill" id="btnSpec" data-ro="📋 Fișă" data-en="📋 Specs">📋 Fișă</button>
     <button class="glass-pill lang-pill" id="btnLang" title="Switch RO / EN">RO</button>
   </div>
 </header>
 
-<iframe id="v3d" class="vis" src="./view.html?v=7&amp;embed=1&amp;pose=5.05,7.10,0,18,-4" allow="fullscreen; pointer-lock" title="PlanTo3D Ozana Cycles 3D"></iframe>
+<iframe id="v3d" class="vis" src="./view.html?v=8&amp;embed=1&amp;pose=5.05,7.10,0,18,-4" allow="fullscreen; pointer-lock" title="PlanTo3D Ozana Cycles 3D"></iframe>
 
 <!-- TAB 1: FREE ROAM 3D -->
 <section id="paneFreeroam" class="view-layer pass-through active">
@@ -359,7 +359,7 @@
       <div class="dl-thumbs" id="dlThumbs"></div>
     </div>
   </aside>
-  <div class="walk-pill" id="walkHint"><b>Free Roam:</b> Trage mouse-ul · <b>WASD</b> / săgeți · <b>Shift</b> alergare · <b>Measure / Finishes</b> jos</div>
+  <div class="walk-pill" id="walkHint"><b>Free Roam:</b> 🕹️ Joystick stânga = deplasare · Trage pe ecran = privire 360° · <b>WASD</b></div>
 </section>
 
 <!-- TAB 2: MACHETA BLOC P+4E -->
@@ -1103,8 +1103,8 @@
     document.getElementById('lensLbl').textContent = lang === 'en' ? '📷 Lens:' : '📷 Obiectiv:';
     document.getElementById('dlSub').textContent = lang === 'en' ? 'Real photos of current room (click for gallery):' : 'Poze reale din cameră (click pentru galerie):';
     document.getElementById('walkHint').innerHTML = lang === 'en'
-      ? '<b>Free Roam:</b> Drag mouse · <b>WASD</b> / arrows · <b>Shift</b> sprint · <b>Measure / Finishes</b> below'
-      : '<b>Free Roam:</b> Trage mouse-ul · <b>WASD</b> / săgeți · <b>Shift</b> alergare · <b>Measure / Finishes</b> jos';
+      ? '<b>Free Roam:</b> 🕹️ Left stick = walk · Drag screen = 360° look · <b>WASD</b>'
+      : '<b>Free Roam:</b> 🕹️ Joystick stânga = deplasare · Trage pe ecran = privire 360° · <b>WASD</b>';
     document.getElementById('dollHint').innerHTML = lang === 'en'
       ? '<b>P+4E Block:</b> Left-drag orbit · <b>WASD</b> / arrows / right-drag pan · Scroll zoom'
       : '<b>Machetă Bloc P+4E:</b> Click-stânga rotire · <b>WASD</b> / săgeți / click-dreapta deplasare · Scroll zoom';
