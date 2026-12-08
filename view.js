@@ -26,7 +26,9 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfd6ea);
 scene.fog = new THREE.Fog(0xbfd6ea, 190, 520);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 900);
+let walkFov = 84;   // 16mm real-estate ultra-wide vertical FOV
+const TOP_FOV = 58; // crisp undistorted architectural exterior orbit FOV
+const camera = new THREE.PerspectiveCamera(walkFov, innerWidth / innerHeight, 0.05, 900);
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
 const meta = await fetch(base + 'meta.json').then((r) => r.json());
@@ -221,9 +223,13 @@ function toggleTop() {
     }
     orbit.enabled = true;
     orbit.update();
+    camera.fov = TOP_FOV;
+    camera.updateProjectionMatrix();
     showLevels(walk.levelOf(meta, p.z));
   } else {
     orbit.enabled = false;
+    camera.fov = walkFov;
+    camera.updateProjectionMatrix();
     showLevels(levels.length);
     if (!measuring) capture();
   }
@@ -734,6 +740,12 @@ window.addEventListener('message', (e) => {
     ozanaBlock?.setSun?.(Number(d.dayOfYear || 172), Number(d.secondsOfDay ?? 37800));
   } else if (d.type === 'ozana_traffic') {
     ozanaBlock?.setTrafficVisible?.(!!d.visible);
+  } else if (d.type === 'ozana_fov') {
+    walkFov = Math.max(38, Math.min(100, Number(d.fov) || 84));
+    if (!topView) {
+      camera.fov = walkFov;
+      camera.updateProjectionMatrix();
+    }
   }
 });
 // recording hook: draw one frame at a pose (metres, radians) and return it as a JPEG data URL

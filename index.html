@@ -67,6 +67,12 @@
   .room-pills button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#dbe5f2;padding:5px 9px;border-radius:999px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .15s}
   .room-pills button:hover{border-color:var(--accent)}
   .room-pills button.cur{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+  .lens-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px;border-top:1px solid rgba(255,255,255,.08)}
+  .lens-lbl{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
+  .lens-btns{display:flex;gap:4px}
+  .lens-btns button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;padding:3px 8px;border-radius:999px;font-size:10.8px;font-weight:700;cursor:pointer;transition:all .15s}
+  .lens-btns button:hover{border-color:var(--accent)}
+  .lens-btns button.active{background:#fff;color:#0f172a;border-color:#fff}
   .dl-sub{font-size:11px;color:var(--muted);margin:0}
   .dl-thumbs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
   .dl-thumbs img{width:100%;height:74px;object-fit:cover;border-radius:9px;cursor:pointer;border:1.5px solid rgba(255,255,255,.14);transition:transform .15s,border-color .15s}
@@ -296,6 +302,14 @@
     </div>
     <div class="dl-body">
       <div class="room-pills" id="roomPills"></div>
+      <div class="lens-row">
+        <span class="lens-lbl" id="lensLbl">📷 Obiectiv:</span>
+        <div class="lens-btns" id="lensBtns">
+          <button data-fov="84" class="active">16mm</button>
+          <button data-fov="64">24mm</button>
+          <button data-fov="48">35mm</button>
+        </div>
+      </div>
       <p class="dl-sub" id="dlSub">Poze reale din cameră (click pentru galerie):</p>
       <div class="dl-thumbs" id="dlThumbs"></div>
     </div>
@@ -509,6 +523,7 @@
   var sunPlayTimer = null;
   var areaTrafficOn = false;
   var areaTrafficGroup = null;
+  var walkFov = 84;
 
   var ROOMS = [
     { id: 'r1', labelKey: 'LIVING 17.7 MP', nr: '1', nameRo: '1. Living', nameEn: '1. Living Room', shortRo: 'Living', shortEn: 'Living', area: 17.7, x: 5.05, y: 7.10, yaw: 18, pitch: -4, hs: [60.5, 14.5], photos: [1, 2] },
@@ -608,6 +623,7 @@
 
     if (tab === 'freeroam') {
       postTo3d({ type: 'ozana_mode', mode: 'walk' });
+      postTo3d({ type: 'ozana_fov', fov: walkFov });
       setTimeout(function () { try { v3d.contentWindow.focus(); } catch (_) {} }, 60);
     } else if (tab === 'dollhouse') {
       postTo3d({ type: 'ozana_mode', mode: 'top' });
@@ -967,6 +983,7 @@
     document.getElementById('brandTitle').textContent = lang === 'en' ? 'Ozana · 3-Room Apt' : 'Ozana · 3 Camere';
     document.querySelectorAll('#mainNav button').forEach(function (b) { b.textContent = b.dataset[lang]; });
     document.getElementById('btnSpec').textContent = document.getElementById('btnSpec').dataset[lang];
+    document.getElementById('lensLbl').textContent = lang === 'en' ? '📷 Lens:' : '📷 Obiectiv:';
     document.getElementById('dlSub').textContent = lang === 'en' ? 'Real photos of current room (click for gallery):' : 'Poze reale din cameră (click pentru galerie):';
     document.getElementById('walkHint').innerHTML = lang === 'en'
       ? '<b>Free Roam:</b> Drag mouse · <b>WASD</b> / arrows · <b>Shift</b> sprint · <b>Measure / Finishes</b> below'
@@ -1053,6 +1070,15 @@
     else if (!d.topView && currentTab === 'dollhouse') setTab('freeroam');
     postTo3d({ type: 'ozana_sun', dayOfYear: sunDay, secondsOfDay: sunSec });
     postTo3d({ type: 'ozana_traffic', visible: traffic3dOn });
+    postTo3d({ type: 'ozana_fov', fov: walkFov });
+  });
+
+  document.querySelectorAll('#lensBtns button').forEach(function (b) {
+    b.onclick = function () {
+      walkFov = Number(b.dataset.fov) || 84;
+      document.querySelectorAll('#lensBtns button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      postTo3d({ type: 'ozana_fov', fov: walkFov });
+    };
   });
 
   // Keyboard navigation + key forwarding into 3D walkthrough
