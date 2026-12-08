@@ -352,7 +352,7 @@
       <div class="traf-badge" id="trafficBadge">🚗 Trafic estimat: Bd. Pallady Moderat · Prevederii Liniștit</div>
       <div class="sd-actions">
         <button id="btnTraffic3d" class="on">🚗 Trafic 3D: ON</button>
-        <a id="btnGoogleTrafficDoll" href="https://www.google.com/maps/@44.4102,26.1748,16z/data=!5m1!1e1" target="_blank" rel="noopener">🚦 Trafic Live</a>
+        <a id="btnGoogleTrafficDoll" href="https://www.google.com/maps/@44.410264,26.173594,16z/data=!5m1!1e1" target="_blank" rel="noopener">🚦 Trafic Live</a>
         <button id="btnStreetViewDoll">🧍 Street View</button>
       </div>
     </div>
@@ -426,7 +426,7 @@
     <aside class="area-sidebar">
       <div class="as-head">
         <h3 id="asTitle">În jurul proprietății · Ozana</h3>
-        <small id="asSub">Perimetru Str. Prevederii – Metrou 1 Decembrie (rază ~2.5 km)</small>
+        <small id="asSub">Bl. PM25 · Bd. Theodor Pallady 22 / Piața Trapezului</small>
         <div class="as-filters" id="asFilters"></div>
       </div>
       <div class="as-list" id="asList"></div>
@@ -461,7 +461,7 @@
 
     <div class="map-tools-bar">
       <button class="map-tool-btn" id="btnMapTraffic">🚦 Trafic (după oră)</button>
-      <a class="map-tool-btn" id="btnAreaGoogleTraffic" href="https://www.google.com/maps/@44.4102,26.1748,16z/data=!5m1!1e1" target="_blank" rel="noopener">🗺️ Trafic Live Google</a>
+      <a class="map-tool-btn" id="btnAreaGoogleTraffic" href="https://www.google.com/maps/@44.410264,26.173594,16z/data=!5m1!1e1" target="_blank" rel="noopener">🗺️ Trafic Live Google</a>
       <button class="map-tool-btn" id="btnAreaSv">🧍 Street View</button>
     </div>
   </div>
@@ -562,7 +562,7 @@
     { numRo: '04 · PROXIMITATE', numEn: '04 · PROXIMITY', titleRo: 'Metrou 1 Decembrie 1918 la ~4 min', titleEn: '1 Decembrie Metro ~4 min walk', descRo: 'Acces imediat M3, Piața Trapezului, Școala nr. 20 și Auchan Titan.', descEn: 'Quick access to M3 Metro, Trapezului Market, School #20 & Auchan Titan.', action: 'area:metro1dec' }
   ];
 
-  var HOME_POS = [44.4102, 26.1748];
+  var HOME_POS = [44.410264, 26.173594];
   var POIS = [
     { id: 'metro1dec', cat: 'transport', ico: '🚇', nameRo: 'Metrou 1 Decembrie 1918 (M3)', nameEn: '1 Decembrie 1918 Metro (M3)', addr: 'Bd. 1 Decembrie 1918 · Magistrala M3', lat: 44.41056, lon: 26.17444 },
     { id: 'stb', cat: 'transport', ico: '🚋', nameRo: 'Stații STB 1 Decembrie / Trapezului', nameEn: 'STB Tram & Bus Stops', addr: 'Tramvai 19, 27, 40 & linii STB Pallady', lat: 44.41095, lon: 26.17360 },
@@ -860,7 +860,7 @@
     L.circle(HOME_POS, { radius: 350, color: '#ffb703', weight: 2, dashArray: '6 6', fillColor: '#ffb703', fillOpacity: 0.09 }).addTo(areaMap);
     L.circle(HOME_POS, { radius: 1000, color: '#ffffff', weight: 1.5, dashArray: '5 7', fill: false, opacity: 0.65 }).addTo(areaMap);
 
-    var homeIcon = L.divIcon({ className: 'leaflet-div-icon', html: '<div class="pin-home">★ Ozana · 63.1 m² (Etaj 2)</div>', iconSize: [0, 0] });
+    var homeIcon = L.divIcon({ className: 'leaflet-div-icon', html: '<div class="pin-home">★ Ozana · Bl. PM25 · 63.1 m² (Etaj 2)</div>', iconSize: [0, 0] });
     L.marker(HOME_POS, { icon: homeIcon, zIndexOffset: 900 }).addTo(areaMap);
 
     renderAreaList();
@@ -999,8 +999,8 @@
       ? 'Click any blue dot for room photos & details · Double-click to jump into 3D'
       : 'Click pe orice bulină albastră pentru poze & detalii · Dublu-click pentru salt în 3D';
 
-    document.getElementById('asTitle').textContent = lang === 'en' ? 'Around Ozana · Sector 3' : 'În jurul proprietății · Ozana';
-    document.getElementById('asSub').textContent = lang === 'en' ? 'Approx. Prevederii – 1 Decembrie Metro zone (~2.5 km radius)' : 'Perimetru Str. Prevederii – Metrou 1 Decembrie (rază ~2.5 km)';
+    document.getElementById('asTitle').textContent = lang === 'en' ? 'Around Ozana · Bl. PM25' : 'În jurul proprietății · Ozana';
+    document.getElementById('asSub').textContent = lang === 'en' ? 'Bl. PM25 · Bd. Theodor Pallady 22 / Trapezului (~2.5 km)' : 'Bl. PM25 · Bd. Theodor Pallady 22 / Piața Trapezului';
     document.getElementById('adLblDist').textContent = lang === 'en' ? 'Distance' : 'Distanță';
     document.getElementById('adLblWalk').textContent = lang === 'en' ? 'Walk' : 'Pe jos';
     document.getElementById('adLblDrive').textContent = lang === 'en' ? 'Drive' : 'Cu mașina';

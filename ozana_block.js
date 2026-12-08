@@ -1,8 +1,7 @@
-// Real Ozana neighborhood context (Esri z18 satellite + real OSM 3D blocks + animated traffic + astronomical sun/shadows)
-// Plan coords: x_m (0..10.31) -> THREE.X, y_m (0..11.22) -> -THREE.Z, height -> THREE.Y (Etaj 2 floor = 0.0).
+// Pure 3D 500m-diameter Ozana architectural diorama centered on Bl. PM25 (Bd. Theodor Pallady nr. 22)
+// Rotated +12.3 deg CCW so Bl. PM25 aligns cleanly with our 4K Cycles Etaj 2 cutaway (X: 0..10.31, Y: 0..11.22 -> -Z).
 
 export function buildOzanaBlock(THREE, opts) {
-  // Backward-compatible signature: buildOzanaBlock(THREE, scene) or buildOzanaBlock(THREE, { scene, sun, hemi, mediaBase })
   const scene = opts && opts.isScene ? opts : opts.scene;
   const sun = opts && !opts.isScene ? opts.sun : null;
   const hemi = opts && !opts.isScene ? opts.hemi : null;
@@ -10,9 +9,11 @@ export function buildOzanaBlock(THREE, opts) {
 
   const FH = 2.804;
   const y0 = -2 * FH;
-  const LAT = 44.4102;
-  const LON = 26.1748;
-  const HERO_Z = -5.6;
+  const LAT = 44.410264;
+  const LON = 26.173594;
+  const HERO_X = 5.15;
+  const HERO_Z = -6.10;
+  const WORLD_ROT = 12.3 * Math.PI / 180; // true North is rotated +12.3 deg relative to Three.js -Z
 
   const root = new THREE.Group();
   root.name = 'ozana_p4e_block';
@@ -25,9 +26,9 @@ export function buildOzanaBlock(THREE, opts) {
   const compassGroup = new THREE.Group();
   root.add(upperSolid, upperGhost, markers, contextGroup, trafficGroup, sunGroup, compassGroup);
 
-  // Materials
-  const mCream = new THREE.MeshLambertMaterial({ color: 0xefe5d4 });
-  const mCreamSide = new THREE.MeshLambertMaterial({ color: 0xe4d8c5 });
+  // Studio maquette materials
+  const mCream = new THREE.MeshLambertMaterial({ color: 0xf1e8d9 });
+  const mCreamSide = new THREE.MeshLambertMaterial({ color: 0xe6dac7 });
   const mAccent = new THREE.MeshLambertMaterial({ color: 0xc56e45 });
   const mPlinth = new THREE.MeshLambertMaterial({ color: 0x454a52 });
   const mRoof = new THREE.MeshLambertMaterial({ color: 0x626770 });
@@ -36,10 +37,10 @@ export function buildOzanaBlock(THREE, opts) {
   const mGlass = new THREE.MeshBasicMaterial({ color: 0x263a4d, transparent: true, opacity: 0.88 });
   const mStairGlass = new THREE.MeshBasicMaterial({ color: 0x89aac4, transparent: true, opacity: 0.72 });
   const mRim = new THREE.MeshBasicMaterial({ color: 0xffb703 });
-  const mSidewalk = new THREE.MeshLambertMaterial({ color: 0xbec2c7 });
+  const mSidewalk = new THREE.MeshLambertMaterial({ color: 0xd8dde3 });
   const mTrunk = new THREE.MeshLambertMaterial({ color: 0x5c4230 });
-  const mLeaf1 = new THREE.MeshLambertMaterial({ color: 0x4e8a3c });
-  const mLeaf2 = new THREE.MeshLambertMaterial({ color: 0x5da045 });
+  const mLeaf1 = new THREE.MeshLambertMaterial({ color: 0x4f8c41 });
+  const mLeaf2 = new THREE.MeshLambertMaterial({ color: 0x63a34e });
   const mGhostFill = new THREE.MeshBasicMaterial({ color: 0xfff5e4, transparent: true, opacity: 0.06, depthWrite: false });
   const mGhostLine = new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.28 });
 
@@ -82,53 +83,107 @@ export function buildOzanaBlock(THREE, opts) {
     }
   };
 
-  // ---- 1. Fallback Ground + Concrete Apron + Entrance + Trees around our Hero P+4E Block
-  const fallbackGroundMat = new THREE.MeshStandardMaterial({ color: 0x4c5d41, roughness: 0.95, metalness: 0.0 });
-  const fallbackGround = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), fallbackGroundMat);
-  fallbackGround.rotation.x = -Math.PI / 2;
-  fallbackGround.position.set(0, y0 - 0.06, HERO_Z);
-  fallbackGround.receiveShadow = true;
-  root.add(fallbackGround);
+  // ---- 1. 500m Diameter Architectural Diorama Plinth + Studio Horizon Floor
+  const studioFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(1800, 1800),
+    new THREE.MeshStandardMaterial({ color: 0xb7c4cf, roughness: 0.98, metalness: 0.0 })
+  );
+  studioFloor.rotation.x = -Math.PI / 2;
+  studioFloor.position.set(HERO_X, y0 - 4.6, HERO_Z);
+  root.add(studioFloor);
 
-  // Concrete perimeter sidewalk apron directly under our P+4E block
-  box(root, -12.4, 11.9, y0 - 0.01, y0 + 0.06, -1.6, 12.8, mSidewalk);
-  box(root, -2.5, -0.3, y0 + 2.35, y0 + 2.52, 11.22, 12.35, mPlinth);
-  box(root, -2.3, -0.5, y0, y0 + 2.35, 11.22, 11.30, mPlinth);
-  box(root, -1.9, -0.9, y0 + 0.10, y0 + 2.15, 11.28, 11.34, mGlass, false);
+  // Circular Ø 500m urban disk (top at y0 - 0.04)
+  const diskTopMat = new THREE.MeshStandardMaterial({ color: 0xcfd7c7, roughness: 0.95, metalness: 0.0 });
+  const diskSideMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+  const diskGeom = new THREE.CylinderGeometry(254, 257, 4.5, 96);
+  const diskMesh = new THREE.Mesh(diskGeom, [diskSideMat, diskTopMat, diskSideMat]);
+  diskMesh.position.set(HERO_X, y0 - 2.29, HERO_Z);
+  diskMesh.receiveShadow = true;
+  root.add(diskMesh);
 
-  const addTree = (tx, tz, h) => {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, h * 0.52, 8), mTrunk);
-    trunk.position.set(tx, y0 + h * 0.26, -tz);
-    trunk.castShadow = true;
-    root.add(trunk);
+  // Subtle amber Ø 500m architectural scale ring around perimeter
+  const perimPts = [];
+  for (let i = 0; i <= 128; i++) {
+    const a = (i / 128) * Math.PI * 2;
+    perimPts.push(new THREE.Vector3(HERO_X + Math.cos(a) * 253.5, y0 + 0.05, HERO_Z + Math.sin(a) * 253.5));
+  }
+  compassGroup.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(perimPts),
+    new THREE.LineBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.45 })
+  ));
+
+  // Courtyard concrete apron around the full 81.8m Bl. PM25 building (-33..52, -1.8..13.8)
+  box(root, -33.2, 52.0, y0 - 0.01, y0 + 0.07, -1.8, 13.4, mSidewalk, true);
+
+  const addTree = (parent, tx, zThree, h, shadow = true) => {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, h * 0.52, 6), mTrunk);
+    trunk.position.set(tx, y0 + h * 0.26, zThree);
+    if (shadow) trunk.castShadow = true;
+    parent.add(trunk);
     const r = h * 0.32;
     const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mLeaf1);
-    c1.position.set(tx, y0 + h * 0.68, -tz);
-    c1.castShadow = true; c1.receiveShadow = true;
+    c1.position.set(tx, y0 + h * 0.68, zThree);
+    if (shadow) { c1.castShadow = true; c1.receiveShadow = true; }
     const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.78, 1), mLeaf2);
-    c2.position.set(tx + r * 0.42, y0 + h * 0.80, -tz + r * 0.3);
-    c2.castShadow = true; c2.receiveShadow = true;
-    root.add(c1, c2);
+    c2.position.set(tx + r * 0.42, y0 + h * 0.80, zThree + r * 0.3);
+    if (shadow) { c2.castShadow = true; c2.receiveShadow = true; }
+    parent.add(c1, c2);
   };
   [
-    [4.6, 17.5, 9.8], [9.2, 17.0, 10.4], [0.8, 16.8, 9.2], [-7.2, 16.8, 10.2],
-    [-6.0, -5.5, 9.5], [15.4, 4.8, 9.4], [15.8, 11.5, 8.8], [-14.5, 5.5, 9.8],
-  ].forEach(([tx, tz, th]) => addTree(tx, tz, th));
+    [-16.0, -16.2, 9.5], [-6.5, -16.5, 10.2], [4.5, -16.5, 9.8], [16.5, -16.2, 10.0], [28.0, -16.0, 9.6], [40.0, -16.2, 9.4],
+    [-22.0, 4.2, 9.2], [-6.0, 4.2, 9.5], [16.5, 4.2, 9.4], [31.5, 4.2, 9.8], [45.0, 4.0, 9.2],
+  ].forEach(([tx, tz, th]) => addTree(root, tx, tz, th, true));
 
-  // ---- 2. Main P+4E Thermally-Rehabilitated Block Housing Our Etaj 2 Apartment
+  // ---- 2. Full 81.8m Bl. PM25 Thermally-Rehabilitated Block (West Wing + Central Our Apartment + East Wing)
   const roofY = y0 + 5 * FH;
+
+  // Helper to build a generic multi-staircase Section of Bl. PM25 matching our hero P+4E wing
+  const addPM25Section = (x0, x1, zBack = 0.0, zFront = 11.22, hasStairAtX0 = false) => {
+    box(root, x0, x1, y0, y0 + 0.75, zBack, zFront, mPlinth);
+    box(root, x0, x1, y0 + 0.75, roofY, zBack, zFront, mCream);
+    box(root, x0 - 0.08, x1 + 0.08, roofY, roofY + 0.25, zBack - 0.1, zFront + 0.13, mRoof);
+    box(root, x0 - 0.08, x1 + 0.08, roofY + 0.25, roofY + 0.78, zFront - 0.1, zFront + 0.13, mParapet);
+    box(root, x0 - 0.08, x1 + 0.08, roofY + 0.25, roofY + 0.78, zBack - 0.1, zBack + 0.13, mParapet);
+
+    // Windows evenly spaced every 3.6m on North & South facades across all 5 floors
+    for (let fl = 0; fl < 5; fl++) {
+      const yb = y0 + fl * FH;
+      box(root, x0, x1, yb - 0.04, yb + 0.04, zFront - 0.02, zFront + 0.05, mParapet, false);
+      for (let wx = x0 + 2.4; wx < x1 - 1.8; wx += 3.6) {
+        addWindow(root, wx, yb + 0.92, zFront + 0.01, 1.85, 1.25, true);
+        addWindow(root, wx, yb + 0.92, zBack - 0.01, 1.85, 1.25, true);
+      }
+    }
+    if (hasStairAtX0) {
+      const sx = x0 + 2.6;
+      box(root, sx - 0.35, sx + 0.35, y0 + 0.75, roofY + 0.05, zFront - 0.02, zFront + 0.08, mAccent);
+      for (let fl = 0; fl < 5; fl++) {
+        addWindow(root, sx + 1.1, y0 + fl * FH + 0.55, zFront + 0.01, 1.15, 1.85, true, true);
+      }
+    }
+  };
+
+  // West Wing of Bl. PM25 (-31.5 .. -10.8) + East Wing of Bl. PM25 (10.35 .. 50.35)
+  addPM25Section(-31.5, -10.8, 0.0, 11.22, true);
+  box(root, -31.55, -31.30, roofY + 0.25, roofY + 0.78, -0.1, 11.35, mParapet); // West end parapet
+  box(root, -31.52, -30.90, y0 + 0.75, roofY + 0.05, 11.18, 11.30, mAccent);
+
+  addPM25Section(10.35, 50.35, 0.0, 11.22, true);
+  box(root, 29.8, 30.5, y0 + 0.75, roofY + 0.05, 11.18, 11.30, mAccent); // Additional East staircase pilaster
+  for (let fl = 0; fl < 5; fl++) addWindow(root, 31.4, y0 + fl * FH + 0.55, 11.23, 1.15, 1.85, true, true);
+  box(root, 50.15, 50.42, roofY + 0.25, roofY + 0.78, -0.1, 11.35, mParapet); // East end parapet
+  box(root, 49.70, 50.38, y0 + 0.75, roofY + 0.05, 11.18, 11.30, mAccent);
+
+  // Immediately adjacent West bay (-10.8..-0.04) & Stairwell to our Etaj 2 apartment
   box(root, -10.8, -2.8, y0, y0 + 0.75, 0.0, 11.22, mPlinth);
   box(root, -10.8, -2.8, y0 + 0.75, roofY, 0.0, 11.22, mCream);
   box(root, -2.8, -0.04, y0, y0 + 0.75, 5.56, 11.22, mPlinth);
   box(root, -2.8, -0.04, y0 + 0.75, roofY, 5.56, 11.22, mCreamSide);
-  box(root, -10.95, -0.04, roofY, roofY + 0.25, -0.1, 11.35, mRoof);
-  box(root, -10.95, -0.04, roofY + 0.25, roofY + 0.78, 11.10, 11.35, mParapet);
-  box(root, -10.95, -2.8, roofY + 0.25, roofY + 0.78, -0.1, 0.15, mParapet);
-  box(root, -10.95, -10.70, roofY + 0.25, roofY + 0.78, -0.1, 11.35, mParapet);
-
+  box(root, -10.8, -0.04, roofY, roofY + 0.25, -0.1, 11.35, mRoof);
+  box(root, -10.8, -0.04, roofY + 0.25, roofY + 0.78, 11.10, 11.35, mParapet);
+  box(root, -10.8, -2.8, roofY + 0.25, roofY + 0.78, -0.1, 0.15, mParapet);
   box(root, -2.82, -2.20, y0 + 0.75, roofY + 0.05, 11.18, 11.30, mAccent);
   box(root, -0.60, -0.04, y0 + 0.75, roofY + 0.05, 11.18, 11.30, mAccent);
-  box(root, -10.82, -10.10, y0 + 0.75, roofY + 0.05, 11.18, 11.30, mAccent);
 
   for (let fl = 0; fl < 5; fl++) {
     const yb = y0 + fl * FH;
@@ -138,6 +193,7 @@ export function buildOzanaBlock(THREE, opts) {
     box(root, -10.84, -0.04, yb - 0.04, yb + 0.04, 11.21, 11.27, mParapet, false);
   }
 
+  // Parter & Etaj 1 below our Etaj 2 apartment (X: 0..10.31)
   for (let fl = 0; fl < 2; fl++) {
     const yb = y0 + fl * FH;
     const yt = fl === 1 ? -0.03 : yb + FH;
@@ -155,6 +211,7 @@ export function buildOzanaBlock(THREE, opts) {
     addBayWindows(root, yb, true);
   }
 
+  // Etaj 2 amber highlight perimeter + vertical framing posts
   box(markers, -0.04, 10.35, -0.02, 0.05, 11.22, 11.29, mRim, false);
   box(markers, 10.29, 10.36, -0.02, 0.05, 0.0, 11.29, mRim, false);
   box(markers, 6.74, 10.35, -0.02, 0.05, -0.05, 0.02, mRim, false);
@@ -164,6 +221,7 @@ export function buildOzanaBlock(THREE, opts) {
     box(markers, cx - 0.04, cx + 0.04, 0.0, 2.75, cz - 0.04, cz + 0.04, mRim, false);
   }
 
+  // Etaj 3 & 4 above our Etaj 2 apartment (solid in Walk, wireframe ghost in Machetă Bloc)
   for (let fl = 0; fl < 2; fl++) {
     const yb = (fl + 1) * FH + 0.02;
     const yt = (fl + 2) * FH;
@@ -195,7 +253,7 @@ export function buildOzanaBlock(THREE, opts) {
   }
 
   // Sprite helper
-  const makeTag = (parent, text, bg, fg, xPos, yPos, zThree, scaleW = 3.2, fontSize = 44) => {
+  const makeTag = (parent, text, bg, fg, xPos, yPos, zThree, scaleW = 3.2, fontSize = 42) => {
     const cv = document.createElement('canvas');
     cv.width = 512;
     cv.height = 128;
@@ -221,50 +279,122 @@ export function buildOzanaBlock(THREE, opts) {
     parent.add(sp);
     return sp;
   };
-  makeTag(markers, 'PARTER', 'rgba(15,23,42,0.90)', '#cbd5e1', 11.9, y0 + FH * 0.5, 0.4, 2.5);
-  makeTag(markers, 'ETAJ 1', 'rgba(15,23,42,0.90)', '#cbd5e1', 11.9, y0 + FH * 1.5, 0.4, 2.5);
-  makeTag(markers, '★ ETAJ 2 · 63.1 m²', 'rgba(17,24,39,0.96)', '#ffb703', 12.6, FH * 0.52, 0.4, 4.1);
-  makeTag(markers, 'ETAJ 3', 'rgba(15,23,42,0.78)', '#94a3b8', 11.9, FH * 1.52, 0.4, 2.4);
-  makeTag(markers, 'ETAJ 4', 'rgba(15,23,42,0.78)', '#94a3b8', 11.9, FH * 2.52, 0.4, 2.4);
+  makeTag(markers, 'PARTER', 'rgba(15,23,42,0.90)', '#cbd5e1', 5.2, y0 + FH * 0.5, 2.2, 2.5);
+  makeTag(markers, 'ETAJ 1', 'rgba(15,23,42,0.90)', '#cbd5e1', 5.2, y0 + FH * 1.5, 2.2, 2.5);
+  makeTag(markers, '★ ETAJ 2 · 63.1 m²', 'rgba(17,24,39,0.96)', '#ffb703', 5.2, FH * 0.52, 2.2, 4.2);
+  makeTag(markers, 'ETAJ 3', 'rgba(15,23,42,0.78)', '#94a3b8', 5.2, FH * 1.52, 2.2, 2.4);
+  makeTag(markers, 'ETAJ 4', 'rgba(15,23,42,0.78)', '#94a3b8', 5.2, FH * 2.52, 2.2, 2.4);
 
-  // ---- 3. 3D Compass Rose (N / E / S / V) around Hero Block
-  const compRadius = 19.5;
+  // ---- 3. True-North Compass Rose (+12.3 deg aligned!) & Scale Label
+  const compRadius = 49.0;
   const ringPts = [];
-  for (let i = 0; i <= 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
-    ringPts.push(new THREE.Vector3(Math.cos(a) * compRadius, y0 + 0.14, HERO_Z + Math.sin(a) * compRadius));
+  for (let i = 0; i <= 96; i++) {
+    const a = (i / 96) * Math.PI * 2;
+    ringPts.push(new THREE.Vector3(HERO_X + Math.cos(a) * compRadius, y0 + 0.16, HERO_Z + Math.sin(a) * compRadius));
   }
   compassGroup.add(new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(ringPts),
-    new THREE.LineBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.6 })
+    new THREE.LineBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.60 })
   ));
-  makeTag(compassGroup, 'N · NORD', 'rgba(220,38,38,0.92)', '#ffffff', 0, y0 + 1.2, HERO_Z - compRadius - 2.2, 4.2, 44);
-  makeTag(compassGroup, 'S · SUD', 'rgba(15,23,42,0.88)', '#ffb703', 0, y0 + 1.2, HERO_Z + compRadius + 2.2, 4.0, 44);
-  makeTag(compassGroup, 'E · EST', 'rgba(15,23,42,0.88)', '#cbd5e1', compRadius + 2.2, y0 + 1.2, HERO_Z, 3.8, 44);
-  makeTag(compassGroup, 'V · VEST', 'rgba(15,23,42,0.88)', '#cbd5e1', -compRadius - 2.2, y0 + 1.2, HERO_Z, 3.8, 44);
+  const cardinalPos = (azDeg, radM) => {
+    const az = azDeg * Math.PI / 180 - WORLD_ROT;
+    return [HERO_X + radM * Math.sin(az), HERO_Z - radM * Math.cos(az)];
+  };
+  [
+    ['N · NORD', 'rgba(220,38,38,0.92)', '#ffffff', 0, 5.0],
+    ['S · SUD', 'rgba(15,23,42,0.88)', '#ffb703', 180, 4.8],
+    ['E · EST', 'rgba(15,23,42,0.88)', '#cbd5e1', 90, 4.5],
+    ['V · VEST', 'rgba(15,23,42,0.88)', '#cbd5e1', 270, 4.5],
+  ].forEach(([lbl, bg, fg, deg, sw]) => {
+    const [cx, cz] = cardinalPos(deg, compRadius + 4.5);
+    makeTag(compassGroup, lbl, bg, fg, cx, y0 + 1.4, cz, sw, 42);
+  });
 
-  // Neighborhood Landmark Sprites in Ozana context
-  makeTag(compassGroup, '🚇 Metrou 1 Decembrie', 'rgba(15,23,42,0.88)', '#38bdf8', -29, y0 + 17, 34, 14, 34);
-  makeTag(compassGroup, '🛣️ Bd. Th. Pallady', 'rgba(15,23,42,0.84)', '#f8fafc', -46, y0 + 10, -56, 13, 36);
-  makeTag(compassGroup, '🏫 Școala nr. 20', 'rgba(15,23,42,0.88)', '#4ade80', 5, y0 + 15, 224, 12, 36);
-  makeTag(compassGroup, '🧺 Piața Trapezului', 'rgba(15,23,42,0.86)', '#fbbf24', -154, y0 + 15, -26, 13, 36);
+  // ---- 4. Architectural 3D Urban Context (500m Diameter OSM Scan)
+  function createFacadeTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 256;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#ebe4d6';
+    c.fillRect(0, 0, 256, 256);
+    c.fillStyle = '#d3cab8';
+    c.fillRect(0, 0, 256, 14);
+    c.fillRect(0, 128, 256, 14);
+    for (let ry = 0; ry < 2; ry++) {
+      for (let cx = 0; cx < 2; cx++) {
+        const x = cx * 128 + 26;
+        const y = ry * 128 + 30;
+        c.fillStyle = '#f8fafc';
+        c.fillRect(x - 4, y - 4, 84, 72);
+        c.fillStyle = '#475e75';
+        c.fillRect(x, y, 76, 64);
+        c.fillStyle = '#dbe3eb';
+        c.fillRect(x + 36, y, 4, 64);
+      }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1 / 3.4, 1 / 5.9);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
 
-  // ---- 4. Real Satellite Ground + Real Extruded OSM Buildings + Animated Traffic Cars
-  const trafficRoads = []; // { cls, pts, ribbonMesh, len }
-  const cars = []; // { roadIdx, t, dir, speed, mesh }
+  function polyShape(pts) {
+    const shape = new THREE.Shape();
+    pts.forEach((p, idx) => {
+      if (idx === 0) shape.moveTo(p[0], -p[1]);
+      else shape.lineTo(p[0], -p[1]);
+    });
+    shape.closePath();
+    return shape;
+  }
+
+  function buildRoadRibbon(pts, halfW, yLev, mat) {
+    const positions = [];
+    const indices = [];
+    for (let i = 0; i < pts.length; i++) {
+      const pPrev = pts[Math.max(0, i - 1)];
+      const pNext = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = pNext[0] - pPrev[0], dz = pNext[1] - pPrev[1];
+      const l = Math.hypot(dx, dz) || 1;
+      const nx = -dz / l, nz = dx / l;
+      positions.push(pts[i][0] + nx * halfW, yLev, pts[i][1] + nz * halfW);
+      positions.push(pts[i][0] - nx * halfW, yLev, pts[i][1] - nz * halfW);
+      if (i < pts.length - 1) {
+        const k = i * 2;
+        indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.receiveShadow = true;
+    return m;
+  }
+
+  function pointToSegDist(px, pz, ax, az, bx, bz) {
+    const vx = bx - ax, vz = bz - az;
+    const lenSq = vx * vx + vz * vz || 1e-6;
+    const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / lenSq));
+    return Math.hypot(px - (ax + t * vx), pz - (az + t * vz));
+  }
+
+  const trafficRoads = [];
+  const cars = [];
   let currentSec = 10 * 3600 + 30 * 60;
   let trafficWanted = true;
 
   function rushLevel(sec, cls) {
     const hr = sec / 3600;
-    if (cls === 'residential') return { level: 0, color: 0x22c55e, speed: 7.5 };
-    if ((hr >= 7.5 && hr <= 9.5) || (hr >= 16.5 && hr <= 19.5)) {
-      return { level: 2, color: 0xef4444, speed: 3.4 }; // peak rush hour -> red, slower cars
-    }
-    if (hr > 9.5 && hr < 16.5) {
-      return { level: 1, color: 0xf59e0b, speed: 6.2 }; // daytime moderate -> amber
-    }
-    return { level: 0, color: 0x22c55e, speed: 10.5 }; // evening/night fluid -> green
+    if (cls === 'residential' || cls === 'service' || cls === 'unclassified') return { color: 0x22c55e, speed: 7.5 };
+    if ((hr >= 7.5 && hr <= 9.5) || (hr >= 16.5 && hr <= 19.5)) return { color: 0xef4444, speed: 3.4 };
+    if (hr > 9.5 && hr < 16.5) return { color: 0xf59e0b, speed: 6.2 };
+    return { color: 0x22c55e, speed: 10.5 };
   }
 
   function updateTrafficColors() {
@@ -275,89 +405,171 @@ export function buildOzanaBlock(THREE, opts) {
     }
   }
 
-  // Load real Esri z18 satellite texture + OSM 3D context JSON
-  const texLoader = new THREE.TextureLoader();
   fetch(mediaBase + 'ozana_context.json').then((r) => r.json()).then((ctx) => {
-    const g = ctx.ground;
-    texLoader.load(mediaBase + 'ozana_sat_ground.jpg', (satTex) => {
-      satTex.colorSpace = THREE.SRGBColorSpace;
-      satTex.anisotropy = 8;
-      const satMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(g.width, g.depth),
-        new THREE.MeshStandardMaterial({ map: satTex, roughness: 0.94, metalness: 0.0 })
-      );
-      satMesh.rotation.x = -Math.PI / 2;
-      satMesh.position.set(g.centerX, y0 - 0.02, g.centerZ);
-      satMesh.receiveShadow = true;
-      contextGroup.add(satMesh);
-      fallbackGround.visible = false;
+    const facadeTex = createFacadeTexture();
+    const mRoofReal = new THREE.MeshLambertMaterial({ color: 0x767d87 });
+    const mEdgeReal = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.22 });
+    const tints = [0xffffff, 0xf6efe2, 0xeae5db, 0xf3eee6];
+    const bBoxes = [[-33, 52, -14, 1.5]]; // include full hero Bl. PM25 footprint!
+
+    // Landmarks from projected OSM coordinates
+    (ctx.landmarks || []).forEach((lm) => {
+      makeTag(compassGroup, lm.label, 'rgba(15,23,42,0.88)', lm.color, lm.x, y0 + lm.yOff, lm.z, 13.0, 34);
     });
 
-    // Extrude 51 real OSM buildings around Ozana
-    const bColors = [0xdcd4c6, 0xcfc7b8, 0xe2dad0, 0xc6beb0, 0xd4cbc0];
-    const mRoofReal = new THREE.MeshLambertMaterial({ color: 0x5c616a });
+    // 1) Real OSM Greens & Parks
+    const mPark = new THREE.MeshLambertMaterial({ color: 0x8fb076 });
+    (ctx.greens || []).forEach((gr) => {
+      if (!gr.pts || gr.pts.length < 3) return;
+      const geom = new THREE.ExtrudeGeometry(polyShape(gr.pts), { depth: 0.07, bevelEnabled: false });
+      geom.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(geom, mPark);
+      m.position.y = y0;
+      m.receiveShadow = true;
+      contextGroup.add(m);
+    });
+
+    // 2) Real OSM Parking Lots
+    const mParking = new THREE.MeshLambertMaterial({ color: 0xb6bec7 });
+    (ctx.parkings || []).forEach((pk) => {
+      if (!pk.pts || pk.pts.length < 3) return;
+      const geom = new THREE.ShapeGeometry(polyShape(pk.pts));
+      geom.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(geom, mParking);
+      m.position.y = y0 + 0.025;
+      m.receiveShadow = true;
+      contextGroup.add(m);
+    });
+
+    // 3) Real OSM Surrounding Buildings (with true heights up to P+10E + Church Dome + Piața Trapezului)
     (ctx.buildings || []).forEach((b, bi) => {
       if (!b.pts || b.pts.length < 3) return;
-      const shape = new THREE.Shape();
-      // Shape in (x, y_2d) rotated by -PI/2 around X maps (x, y_2d) -> (x, 0, -y_2d), so pass (px, -pz) -> Three (px, 0, pz)!
-      shape.moveTo(b.pts[0][0], -b.pts[0][1]);
-      for (let i = 1; i < b.pts.length; i++) shape.lineTo(b.pts[i][0], -b.pts[i][1]);
-      shape.closePath();
+      let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+      b.pts.forEach((p) => {
+        minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+        minZ = Math.min(minZ, p[1]); maxZ = Math.max(maxZ, p[1]);
+      });
+      bBoxes.push([minX - 2.0, maxX + 2.0, minZ - 2.0, maxZ + 2.0]);
 
-      const h = Math.max(2.8, b.h || 12.5);
-      const geom = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+      const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+      const h = Math.max(3.0, b.h || 12.5);
+      const geom = new THREE.ExtrudeGeometry(polyShape(b.pts), { depth: h, bevelEnabled: false });
       geom.rotateX(-Math.PI / 2);
-      const wallCol = b.kind === 'school' ? 0xd9cbb4 : bColors[bi % bColors.length];
-      const wallMat = new THREE.MeshLambertMaterial({ color: wallCol });
+
+      if (b.isChurch) {
+        const mCh = new THREE.MeshLambertMaterial({ color: 0xf7efe0 });
+        const mChRoof = new THREE.MeshLambertMaterial({ color: 0xb86b43 });
+        const mesh = new THREE.Mesh(geom, [mChRoof, mCh]);
+        mesh.position.y = y0;
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        contextGroup.add(mesh);
+        // Octagonal drum + terracotta dome + golden cross
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 3.8, 8), mCh);
+        drum.position.set(cx, y0 + h + 1.9, cz);
+        drum.castShadow = true;
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(2.75, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mChRoof);
+        dome.position.set(cx, y0 + h + 3.6, cz);
+        dome.castShadow = true;
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.5, 0.18), mRim);
+        crossV.position.set(cx, y0 + h + 7.0, cz);
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.18), mRim);
+        crossH.position.set(cx, y0 + h + 7.25, cz);
+        contextGroup.add(drum, dome, crossV, crossH);
+        return;
+      }
+
+      if (b.isMarket) {
+        const mMkRoof = new THREE.MeshLambertMaterial({ color: 0x475569 });
+        const mMkWall = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+        const mesh = new THREE.Mesh(geom, [mMkRoof, mMkWall]);
+        mesh.position.y = y0;
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        contextGroup.add(mesh);
+        return;
+      }
+
+      const tint = b.kind === 'school' ? 0xf2dfc4 : tints[bi % tints.length];
+      const wallMat = new THREE.MeshLambertMaterial({ map: facadeTex, color: tint });
       const mesh = new THREE.Mesh(geom, [mRoofReal, wallMat]);
       mesh.position.y = y0;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       contextGroup.add(mesh);
+
+      if (Math.max(maxX - minX, maxZ - minZ) > 6) {
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geom, 24), mEdgeReal);
+        edges.position.y = y0;
+        contextGroup.add(edges);
+      }
     });
 
-    // Build real OSM road traffic ribbons & animated miniature 3D cars
-    const major = (ctx.roads || []).filter((r) => r.pts && r.pts.length >= 2 && (r.cls === 'primary' || r.cls === 'secondary' || r.cls === 'tertiary' || (r.pts.length >= 2 && Math.hypot(r.pts[r.pts.length - 1][0] - r.pts[0][0], r.pts[r.pts.length - 1][1] - r.pts[0][1]) > 45)));
-    major.forEach((r) => {
+    // 4) Real OSM Footways
+    const mFoot = new THREE.MeshLambertMaterial({ color: 0xe3e7ec, side: THREE.DoubleSide });
+    (ctx.footways || []).forEach((fw) => {
+      if (!fw.pts || fw.pts.length < 2) return;
+      contextGroup.add(buildRoadRibbon(fw.pts, 0.85, y0 + 0.032, mFoot));
+    });
+
+    // 5) Real OSM Roads (Sidewalks -> Asphalt -> Dashed White Center Lines) + Traffic
+    const mWalkRoad = new THREE.MeshLambertMaterial({ color: 0xd9dee4, side: THREE.DoubleSide });
+    const mAsphalt = new THREE.MeshStandardMaterial({ color: 0x3b4049, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide });
+    const mDash = new THREE.MeshBasicMaterial({ color: 0xeff3f8 });
+    const roadSegs = [];
+    const blvdTreeSpots = [];
+
+    (ctx.roads || []).forEach((r) => {
       const pts = r.pts;
+      if (!pts || pts.length < 2) return;
+      for (let i = 0; i < pts.length - 1; i++) roadSegs.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]]);
+
+      const halfW = r.cls === 'primary' ? 6.4 : (r.cls === 'secondary' ? 4.6 : (r.cls === 'tertiary' ? 3.5 : (r.cls === 'residential' ? 2.7 : 1.9)));
+      contextGroup.add(buildRoadRibbon(pts, halfW + 1.8, y0 + 0.02, mWalkRoad));
+      contextGroup.add(buildRoadRibbon(pts, halfW, y0 + 0.05, mAsphalt));
+
+      if (r.cls === 'primary' || r.cls === 'secondary') {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const ax = pts[i][0], az = pts[i][1], bx = pts[i + 1][0], bz = pts[i + 1][1];
+          const segLen = Math.hypot(bx - ax, bz - az);
+          const ang = Math.atan2(bx - ax, bz - az);
+          const nx = -(bz - az) / (segLen || 1), nz = (bx - ax) / (segLen || 1);
+          for (let d = 1.5; d < segLen - 1.5; d += 5.0) {
+            const mx = ax + ((bx - ax) * d) / segLen;
+            const mz = az + ((bz - az) * d) / segLen;
+            const dash = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 2.2), mDash);
+            dash.position.set(mx, y0 + 0.075, mz);
+            dash.rotation.y = ang;
+            contextGroup.add(dash);
+          }
+          // Plant boulevard avenue trees every 18m on outer sidewalks
+          if (r.cls === 'primary') {
+            for (let d = 9.0; d < segLen - 6.0; d += 18.0) {
+              const bxT = ax + ((bx - ax) * d) / segLen;
+              const bzT = az + ((bz - az) * d) / segLen;
+              blvdTreeSpots.push([bxT + nx * (halfW + 3.2), bzT + nz * (halfW + 3.2)]);
+              blvdTreeSpots.push([bxT - nx * (halfW + 3.2), bzT - nz * (halfW + 3.2)]);
+            }
+          }
+        }
+      }
+
       let totalLen = 0;
       const cum = [0];
       for (let i = 1; i < pts.length; i++) {
         totalLen += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
         cum.push(totalLen);
       }
-      if (totalLen < 18) return;
+      if (totalLen < 24) return;
+      if (r.cls !== 'primary' && r.cls !== 'secondary' && r.cls !== 'tertiary' && totalLen < 55) return;
 
-      const halfW = r.cls === 'primary' ? 2.1 : (r.cls === 'secondary' ? 1.7 : 1.15);
-      const positions = [];
-      const indices = [];
-      for (let i = 0; i < pts.length; i++) {
-        const pPrev = pts[Math.max(0, i - 1)];
-        const pNext = pts[Math.min(pts.length - 1, i + 1)];
-        const dx = pNext[0] - pPrev[0], dz = pNext[1] - pPrev[1];
-        const l = Math.hypot(dx, dz) || 1;
-        const nx = -dz / l, nz = dx / l;
-        positions.push(pts[i][0] + nx * halfW, y0 + 0.08, pts[i][1] + nz * halfW);
-        positions.push(pts[i][0] - nx * halfW, y0 + 0.08, pts[i][1] - nz * halfW);
-        if (i < pts.length - 1) {
-          const k = i * 2;
-          indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-        }
-      }
-      const rGeom = new THREE.BufferGeometry();
-      rGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      rGeom.setIndex(indices);
-      const rMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
-      const rMesh = new THREE.Mesh(rGeom, rMat);
-      trafficGroup.add(rMesh);
+      const tMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+      trafficGroup.add(buildRoadRibbon(pts, r.cls === 'primary' ? 1.5 : 1.0, y0 + 0.095, tMat));
 
       const roadIdx = trafficRoads.length;
-      trafficRoads.push({ cls: r.cls, pts, cum, totalLen, ribbonMat: rMat, speed: 6.5 });
+      trafficRoads.push({ cls: r.cls, pts, cum, totalLen, ribbonMat: tMat, speed: 6.5 });
 
-      // Spawn animated miniature 3D cars on arteries (primary/secondary) & key residential links
       const nCars = r.cls === 'primary' ? 4 : (r.cls === 'secondary' ? 2 : 1);
       const carPalette = [0xf8fafc, 0x1e293b, 0x3b82f6, 0x94a3b8, 0xdc2626, 0xfbbf24];
-      for (let c = 0; c < nCars && cars.length < 32; c++) {
+      for (let c = 0; c < nCars && cars.length < 36; c++) {
         const carGrp = new THREE.Group();
         const bodyMat = new THREE.MeshLambertMaterial({ color: carPalette[(cars.length + c) % carPalette.length] });
         const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 2.25), bodyMat);
@@ -375,16 +587,46 @@ export function buildOzanaBlock(THREE, opts) {
         cars.push({ roadIdx, t: (c + 0.3) / nCars, dir: c % 2 === 0 ? 1 : -1, mesh: carGrp });
       }
     });
+
+    // 6) Plant Boulevard Avenues + 70 Courtyard 3D Trees inside the Ø 500m disk
+    const safeTreeSpot = (tx, tz) => {
+      if (Math.hypot(tx - HERO_X, tz - HERO_Z) > 246) return false;
+      for (const bb of bBoxes) {
+        if (tx >= bb[0] && tx <= bb[1] && tz >= bb[2] && tz <= bb[3]) return false;
+      }
+      for (const rs of roadSegs) {
+        if (pointToSegDist(tx, tz, rs[0], rs[1], rs[2], rs[3]) < 7.8) return false;
+      }
+      return true;
+    };
+
+    blvdTreeSpots.forEach(([tx, tz], idx) => {
+      if (safeTreeSpot(tx, tz)) addTree(contextGroup, tx, tz, 8.8 + (idx % 3) * 0.9, true);
+    });
+
+    let seed = 42;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    let placed = 0;
+    for (let tries = 0; tries < 420 && placed < 75; tries++) {
+      const a = rand() * Math.PI * 2;
+      const rr = 22 + Math.sqrt(rand()) * 220;
+      const tx = HERO_X + Math.cos(a) * rr;
+      const tz = HERO_Z + Math.sin(a) * rr;
+      if (!safeTreeSpot(tx, tz)) continue;
+      addTree(contextGroup, tx, tz, 7.6 + rand() * 3.4, true);
+      placed++;
+    }
+
     updateTrafficColors();
   }).catch(() => {});
 
-  // ---- 5. Astronomical Sun & Shadow Simulator (Bucharest 44.4102 N, 26.1748 E)
+  // ---- 5. Astronomical Sun & Shadow Simulator (Bucharest 44.410264 N, 26.173594 E, +12.3 deg world-aligned!)
   const sunOrb = new THREE.Mesh(
-    new THREE.SphereGeometry(4.2, 20, 16),
+    new THREE.SphereGeometry(5.2, 20, 16),
     new THREE.MeshBasicMaterial({ color: 0xffe484 })
   );
   const sunGlow = new THREE.Mesh(
-    new THREE.SphereGeometry(6.8, 16, 12),
+    new THREE.SphereGeometry(8.2, 16, 12),
     new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.28, depthWrite: false })
   );
   sunOrb.add(sunGlow);
@@ -396,10 +638,9 @@ export function buildOzanaBlock(THREE, opts) {
   function calcSunAngles(dayOfYear, secOfDay) {
     const rad = Math.PI / 180;
     const decl = 23.44 * rad * Math.sin(((2 * Math.PI) / 365) * (dayOfYear - 81));
-    // Romania DST: ~day 86 (late March) to ~day 299 (late October) => UTC+3 else UTC+2
     const tz = (dayOfYear >= 86 && dayOfYear <= 299) ? 3 : 2;
     const B = ((2 * Math.PI) / 365) * (dayOfYear - 81);
-    const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B); // minutes
+    const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
     const localMin = secOfDay / 60.0;
     const solarMin = localMin + 4 * LON - 60 * tz + eot;
     const hourAngle = ((solarMin / 4.0) - 180.0) * rad;
@@ -409,20 +650,20 @@ export function buildOzanaBlock(THREE, opts) {
     const cosAlt = Math.max(1e-5, Math.cos(alt));
     const cosAz = (Math.sin(decl) - Math.sin(latR) * sinAlt) / (Math.cos(latR) * cosAlt);
     let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
-    if (Math.sin(hourAngle) > 0) az = 2 * Math.PI - az; // 0=N, PI/2=E, PI=S, 3PI/2=W
-    return { alt, az };
+    if (Math.sin(hourAngle) > 0) az = 2 * Math.PI - az;
+    return { alt, az: az - WORLD_ROT };
   }
 
   function rebuildSolarArc(dayOfYear) {
     if (solarArcLine) { sunGroup.remove(solarArcLine); solarArcLine.geometry.dispose(); }
     const pts = [];
-    const R = 78;
+    const R = 115;
     for (let m = 0; m <= 1440; m += 15) {
       const { alt, az } = calcSunAngles(dayOfYear, m * 60);
       if (alt > -0.02) {
         const y = Math.max(y0 + 0.5, R * Math.sin(alt));
         const rH = R * Math.cos(Math.max(0, alt));
-        pts.push(new THREE.Vector3(rH * Math.sin(az), y, HERO_Z - rH * Math.cos(az)));
+        pts.push(new THREE.Vector3(HERO_X + rH * Math.sin(az), y, HERO_Z - rH * Math.cos(az)));
       }
     }
     if (pts.length >= 2) {
@@ -440,25 +681,24 @@ export function buildOzanaBlock(THREE, opts) {
     const { alt, az } = calcSunAngles(dayOfYear, secondsOfDay);
     if (dayOfYear !== lastArcDay) rebuildSolarArc(dayOfYear);
 
-    const R = 140;
-    const orbR = 78;
+    const R = 210;
+    const orbR = 115;
     const clampAlt = Math.max(0.06, alt);
-    const sx = R * Math.cos(clampAlt) * Math.sin(az);
+    const sx = HERO_X + R * Math.cos(clampAlt) * Math.sin(az);
     const sy = R * Math.sin(clampAlt);
     const sz = HERO_Z - R * Math.cos(clampAlt) * Math.cos(az);
 
     if (sun) {
       sun.position.set(sx, sy, sz);
-      sun.target.position.set(0, 0, HERO_Z);
+      sun.target.position.set(HERO_X, 0, HERO_Z);
     }
 
-    const ox = orbR * Math.cos(Math.max(0, alt)) * Math.sin(az);
+    const ox = HERO_X + orbR * Math.cos(Math.max(0, alt)) * Math.sin(az);
     const oy = orbR * Math.sin(Math.max(0, alt));
     const oz = HERO_Z - orbR * Math.cos(Math.max(0, alt)) * Math.cos(az);
     sunOrb.position.set(ox, oy, oz);
     sunOrb.visible = alt > -0.03;
 
-    // Sky tint & lighting intensity across dawn / day / golden hour / night
     const altDeg = alt * 180 / Math.PI;
     const sky = new THREE.Color();
     const sunCol = new THREE.Color();
@@ -503,7 +743,7 @@ export function buildOzanaBlock(THREE, opts) {
       const p0 = road.pts[segI], p1 = road.pts[segI + 1];
       const vx = p1[0] - p0[0], vz = p1[1] - p0[1];
       const vLen = Math.hypot(vx, vz) || 1;
-      const laneOff = 0.85 * car.dir;
+      const laneOff = 1.1 * car.dir;
       const nx = (-vz / vLen) * laneOff, nz = (vx / vLen) * laneOff;
       car.mesh.position.x = p0[0] + vx * frac + nx;
       car.mesh.position.z = p0[1] + vz * frac + nz;
@@ -511,7 +751,6 @@ export function buildOzanaBlock(THREE, opts) {
     }
   }
 
-  // Initialize default sunny 21 June 10:30:00
   setSun(172, 10 * 3600 + 30 * 60);
 
   upperSolid.visible = true;

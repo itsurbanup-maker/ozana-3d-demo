@@ -25,10 +25,10 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfd6ea);
-scene.fog = new THREE.Fog(0xbfd6ea, 190, 520);
+scene.fog = new THREE.Fog(0xbfd6ea, 320, 820);
 let walkFov = 84;   // 16mm real-estate ultra-wide vertical FOV
 const TOP_FOV = 58; // crisp undistorted architectural exterior orbit FOV
-const camera = new THREE.PerspectiveCamera(walkFov, innerWidth / innerHeight, 0.05, 900);
+const camera = new THREE.PerspectiveCamera(walkFov, innerWidth / innerHeight, 0.05, 1400);
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
 const meta = await fetch(base + 'meta.json').then((r) => r.json());
@@ -62,14 +62,14 @@ const sun = new THREE.DirectionalLight(0xfff1d6, baked ? 1.6 : 2.2);
 sun.position.set(-8, 14, 6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -95;
-sun.shadow.camera.right = 95;
-sun.shadow.camera.top = 95;
-sun.shadow.camera.bottom = -95;
+sun.shadow.camera.left = -160;
+sun.shadow.camera.right = 160;
+sun.shadow.camera.top = 160;
+sun.shadow.camera.bottom = -160;
 sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 320;
+sun.shadow.camera.far = 420;
 sun.shadow.bias = -0.0005;
-sun.target.position.set(0, 0, -5.6);
+sun.target.position.set(5.15, 0, -6.10);
 scene.add(sun);
 scene.add(sun.target);
 const mats = {};     // material name -> its copies in the scene (the Finishes panel changes them)
@@ -198,7 +198,7 @@ orbit.enablePan = true;
 orbit.screenSpacePanning = false;
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
-orbit.maxDistance = 260;
+orbit.maxDistance = 420;
 orbit.maxPolarAngle = Math.PI * 0.485;
 let showLevel = 0;
 function showLevels(n) {
@@ -213,8 +213,8 @@ function toggleTop() {
     document.exitPointerLock?.();
     $('overlay').style.display = 'none';
     if (ozanaBlock) {
-      orbit.target.set(1.8, 1.2, -5.8);
-      camera.position.set(16.8, 13.8, 10.8);
+      orbit.target.set(5.15, 1.0, -6.10);
+      camera.position.set(34.0, 26.0, 26.0);
     } else {
       const b = meta.bounds, cx = (b[0] + b[1]) / 2, cy = (b[2] + b[3]) / 2, size = Math.max(b[1] - b[0], b[3] - b[2]);
       const z0 = floors[walk.levelOf(meta, p.z)].z;
