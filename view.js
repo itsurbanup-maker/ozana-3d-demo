@@ -712,36 +712,6 @@ if (q.get('embed') !== null) {
     window.parent.postMessage({ type: 'ozana_room', room: lastRoom, x: p.x, y: p.y, topView }, '*');
   }
 }
-window.addEventListener('message', (e) => {
-  const d = e.data;
-  if (!d || typeof d !== 'object') return;
-  if (d.type === 'ozana_teleport') {
-    stopTour();
-    Object.assign(p, {
-      x: Number(d.x ?? p.x),
-      y: Number(d.y ?? p.y),
-      z: floors[d.lv || 0].z,
-      yaw: Number(d.yaw ?? 0) * Math.PI / 180,
-      pitch: Number(d.pitch ?? 0) * Math.PI / 180,
-    });
-    if (topView && d.walk !== false) toggleTop();
-    $('overlay').style.display = 'none';
-    const cur = roomAt(walk.levelOf(meta, p.z), p.x, p.y);
-    if (window.parent !== window) {
-      lastRoom = cur; lastTop = topView;
-      window.parent.postMessage({ type: 'ozana_room', room: cur, x: p.x, y: p.y, topView }, '*');
-    }
-  } else if (d.type === 'ozana_mode') {
-    stopTour();
-    if (d.mode === 'top' && !topView) { toggleTop(); showLevels(0); }
-    if (d.mode === 'walk' && topView) toggleTop();
-    if (isEmbed) $('overlay').style.display = 'none';
-  } else if (d.type === 'ozana_key' && typeof d.code === 'string') {
-    keys[d.code] = !!d.down;
-  } else if (d.type === 'ozana_sun') {
-    ozanaBlock?.setSun?.(Number(d.dayOfYear || 172), Number(d.secondsOfDay ?? 37800));
-  } else if (d.type === 'ozana_traffic') {
-    ozanaBlock?.setTrafficVisible?.(!!d.visible);
 // ---- Before / After Renovation mode (original listing finishes vs Scandinavian Modern)
 let origMatSnapshot = null;
 let renoTextures = null;
@@ -798,6 +768,36 @@ async function setInteriorStyle(style) {
   paint(['oz_red_chair', 'oz_leather_brown'], 0x4b5563, null);
 }
 
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'ozana_teleport') {
+    stopTour();
+    Object.assign(p, {
+      x: Number(d.x ?? p.x),
+      y: Number(d.y ?? p.y),
+      z: floors[d.lv || 0].z,
+      yaw: Number(d.yaw ?? 0) * Math.PI / 180,
+      pitch: Number(d.pitch ?? 0) * Math.PI / 180,
+    });
+    if (topView && d.walk !== false) toggleTop();
+    $('overlay').style.display = 'none';
+    const cur = roomAt(walk.levelOf(meta, p.z), p.x, p.y);
+    if (window.parent !== window) {
+      lastRoom = cur; lastTop = topView;
+      window.parent.postMessage({ type: 'ozana_room', room: cur, x: p.x, y: p.y, topView }, '*');
+    }
+  } else if (d.type === 'ozana_mode') {
+    stopTour();
+    if (d.mode === 'top' && !topView) { toggleTop(); showLevels(0); }
+    if (d.mode === 'walk' && topView) toggleTop();
+    if (isEmbed) $('overlay').style.display = 'none';
+  } else if (d.type === 'ozana_key' && typeof d.code === 'string') {
+    keys[d.code] = !!d.down;
+  } else if (d.type === 'ozana_sun') {
+    ozanaBlock?.setSun?.(Number(d.dayOfYear || 172), Number(d.secondsOfDay ?? 37800));
+  } else if (d.type === 'ozana_traffic') {
+    ozanaBlock?.setTrafficVisible?.(!!d.visible);
   } else if (d.type === 'ozana_fov') {
     walkFov = Math.max(38, Math.min(100, Number(d.fov) || 84));
     if (!topView) {
