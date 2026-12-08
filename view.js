@@ -15,6 +15,8 @@ const WALK = 1.5, RUN = 3.0;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.AgXToneMapping;
@@ -23,8 +25,8 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfd6ea);
-scene.fog = new THREE.Fog(0xbfd6ea, 85, 240);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 500);
+scene.fog = new THREE.Fog(0xbfd6ea, 190, 520);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 900);
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
 const meta = await fetch(base + 'meta.json').then((r) => r.json());
@@ -52,17 +54,22 @@ await Promise.all(Object.entries(meta.lightmaps || {}).map(async ([name, file]) 
 
 // ---- materials: unlit * baked light; real-time light only for objects without a light map (trees)
 const baked = !!meta.baked;
-if (!baked) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
-  sun.position.set(-8, 14, 6);
-  scene.add(sun);
-} else {
-  scene.add(new THREE.HemisphereLight(0xdfefff, 0x6d6450, 1.2));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.6);
-  sun.position.set(-8, 14, 6);
-  scene.add(sun);
-}
+const hemi = new THREE.HemisphereLight(baked ? 0xdfefff : 0xffffff, baked ? 0x6d6450 : 0x8a7a66, baked ? 1.2 : 1.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, baked ? 1.6 : 2.2);
+sun.position.set(-8, 14, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -95;
+sun.shadow.camera.right = 95;
+sun.shadow.camera.top = 95;
+sun.shadow.camera.bottom = -95;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 320;
+sun.shadow.bias = -0.0005;
+sun.target.position.set(0, 0, -5.6);
+scene.add(sun);
+scene.add(sun.target);
 const mats = {};     // material name -> its copies in the scene (the Finishes panel changes them)
 const levels = [];   // level index -> objects (hidden above the current level in top view)
 gltf.scene.traverse((o) => {
@@ -98,7 +105,12 @@ if (job === '0a1b2c3d4e5f' || site) {
   gltf.scene.children.forEach((ch) => {
     if (/^(bake_site|street_lamp|trunk|canopy)/.test(ch.name)) ch.visible = false;
   });
-  ozanaBlock = buildOzanaBlock(THREE, scene);
+  ozanaBlock = buildOzanaBlock(THREE, {
+    scene,
+    sun,
+    hemi,
+    mediaBase: site ? './ozana_media/' : '/web/ozana_media/',
+  });
 }
 
 // ---- plan (x, y metres, z up) -> three (x, z, -y)
@@ -184,6 +196,8 @@ orbit.enablePan = true;
 orbit.screenSpacePanning = false;
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
+orbit.maxDistance = 260;
+orbit.maxPolarAngle = Math.PI * 0.485;
 let showLevel = 0;
 function showLevels(n) {
   showLevel = n;
@@ -604,6 +618,7 @@ renderer.setAnimationLoop(() => {
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
   frames++; fpsT += raw;
   if (fpsT > 0.5) { $('fps').textContent = `${Math.round(frames / fpsT)} fps`; frames = 0; fpsT = 0; }
+  if (topView) ozanaBlock?.update?.(dt);
   const vr = renderer.xr.isPresenting;
   if (vr) vrStep(dt);
   if (!topView && tour) tourStep(dt);
@@ -715,6 +730,10 @@ window.addEventListener('message', (e) => {
     if (isEmbed) $('overlay').style.display = 'none';
   } else if (d.type === 'ozana_key' && typeof d.code === 'string') {
     keys[d.code] = !!d.down;
+  } else if (d.type === 'ozana_sun') {
+    ozanaBlock?.setSun?.(Number(d.dayOfYear || 172), Number(d.secondsOfDay ?? 37800));
+  } else if (d.type === 'ozana_traffic') {
+    ozanaBlock?.setTrafficVisible?.(!!d.visible);
   }
 });
 // recording hook: draw one frame at a pose (metres, radians) and return it as a JPEG data URL
