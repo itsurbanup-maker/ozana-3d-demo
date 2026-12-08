@@ -116,7 +116,7 @@
   .swatch-dot:hover,.swatch-dot.active{transform:scale(1.18);border-color:#fff}
 
   /* Bottom-Right Live Budget Pill */
-  .budget-pill{position:fixed;bottom:16px;right:14px;z-index:35;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:16px;padding:9px 14px;box-shadow:var(--shadow);display:none;flex-direction:column;gap:2px;min-width:210px}
+  .budget-pill{position:fixed;bottom:16px;right:14px;z-index:33;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:16px;padding:9px 14px;box-shadow:var(--shadow);display:none;flex-direction:column;gap:2px;min-width:210px}
   .budget-pill.vis{display:flex}
   .bp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11.5px;color:var(--muted)}
   .bp-main{font-size:14px;font-weight:800;color:var(--accent)}
@@ -157,8 +157,13 @@
     .nav-pill::-webkit-scrollbar{display:none}
     .nav-pill button{padding:7px 10px;font-size:11.5px;flex-shrink:0}
     .drawer{top:calc(48px + env(safe-area-inset-top));left:8px;width:calc(100vw - 16px);max-height:calc(100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-    .drawer.collapsed{width:auto}
-    .budget-pill{top:calc(48px + env(safe-area-inset-top));right:8px;bottom:auto;padding:5px 9px;min-width:138px;border-radius:12px}
+    .drawer.collapsed{width:auto;max-width:calc(100vw - 160px)}
+    .drawer.collapsed .d-head{padding:7px 9px;gap:6px}
+    .drawer.collapsed .d-head h3{font-size:11.5px}
+    .drawer.collapsed .d-tag{display:none}
+    .drawer.collapsed .mini-toggle{padding:3px 7px;font-size:10.5px}
+    .drawer:not(.hidden):not(.collapsed) ~ .budget-pill{opacity:0;pointer-events:none}
+    .budget-pill{top:calc(48px + env(safe-area-inset-top));right:8px;bottom:auto;padding:5px 9px;min-width:130px;border-radius:12px}
     .bp-top{font-size:10px;gap:6px}
     .bp-main{font-size:11.5px}
     .bp-sub{font-size:10px}
